@@ -15,8 +15,8 @@ import com.example.smartstudy.subject.data.Subject;
 import java.util.List;
 
 /** Hai dòng giúp tên môn và học kỳ không chen chung một hàng trong Spinner. */
-final class ScheduleSubjectAdapter extends ArrayAdapter<Subject> {
-    ScheduleSubjectAdapter(Context context, List<Subject> subjects) {
+public final class ScheduleSubjectAdapter extends ArrayAdapter<Subject> {
+    public ScheduleSubjectAdapter(Context context, List<Subject> subjects) {
         super(context, R.layout.item_schedule_subject_choice, subjects);
     }
 

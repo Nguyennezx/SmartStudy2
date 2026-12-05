@@ -4,20 +4,21 @@
 
 ## Hiện có
 
-- Header SmartStudy, biểu tượng thông báo và hồ sơ (chưa nối chức năng).
-- Navigation gồm 5 màn hình: Hôm nay, Lịch học, Học tập, Thiết bị, Thống kê.
-- Icon tô đầy khi chọn, icon viền khi chưa chọn.
-- Giữ trạng thái màn hình khi chuyển tab và khôi phục tab khi Activity được tạo lại.
+- **Hôm nay** hiển thị buổi học tiếp theo, lịch còn lại trong ngày và kỳ thi sắp tới. Chạm vào thẻ để xem chi tiết.
+- **Lịch học** hiển thị theo ngày hoặc tuần, với thẻ theo màu môn. Có thể thêm, sửa hoặc xóa lịch lặp và đổi ngày giờ, hủy hoặc khôi phục riêng từng buổi.
+- **Lịch thi** nằm trong tab Lịch học. Có thể thêm, sửa, hủy, khôi phục hoặc xóa lịch thi. Ứng dụng cảnh báo và chặn lưu khi lịch học và lịch thi trùng giờ.
+- **Nhắc giờ học và giờ thi** dùng thông báo Android. Tab Lịch học có hướng dẫn cấp quyền nhắc lịch.
+- **Môn học và học kỳ** được lưu trong SQLite. Có thể chọn màu, gán môn vào học kỳ, lọc danh sách, lưu trữ và khôi phục môn. Khi thêm lịch, người dùng có thể tạo môn ngay trong luồng nhập và lưu cả hai cùng nhau.
+- **Quét ảnh TKB (AI)** hỗ trợ chụp ảnh hoặc chọn ảnh có sẵn. Sau khi máy chủ phân tích ảnh, người dùng có thể mở từng buổi trong danh sách để đối chiếu, chỉnh form và lưu. Tính năng cần kết nối mạng và địa chỉ máy chủ đã cấu hình.
 
-Tab Lịch học có nút Quản lý môn học: thêm, sửa, chọn màu theo palette, lưu trữ và khôi phục môn bằng SQLite. Có quản lý học kỳ (tên, khoảng ngày), gán môn vào học kỳ và lọc môn theo học kỳ. Các màn hình còn lại đang là giao diện khung.
+Trên nhánh `hai`, **Học tập**, **Thiết bị** và **Thống kê** đang là giao diện khung. Hai biểu tượng thông báo và hồ sơ ở đầu màn hình chưa mở chức năng riêng.
 
-Tab Lịch học có lịch Ngày/Tuần theo trục giờ, thẻ theo màu môn, chọn ngày và chuyển tuần. Chế độ tuần cuộn ngang để xem đủ 7 cột. Nút + thêm lịch vào ngày đang chọn; chạm thẻ để xem/sửa/xóa lịch lặp. Menu ⋮ mở quản lý môn hoặc tất cả lịch đã tạo. Có kiểm tra ngày/giờ và cảnh báo trùng buổi thực tế. Nhắc giờ học dùng AlarmManager và thông báo Android, có hướng dẫn cấp quyền trong tab Lịch học.
+Hướng dẫn sử dụng và kiểm thử
 
-Hướng dẫn phần người 2 và cách kiểm tra: [Quản lý môn học](docs/nguoi2-monhoc.md).
-
-Hướng dẫn lịch học: [Thêm và quản lý lịch học](docs/nguoi2-lichhoc.md).
-
-Hướng dẫn quyền và thử thông báo: [Nhắc giờ học](docs/nguoi2-nhaclich.md).
+- [Quản lý môn học](docs/nguoi2-monhoc.md)
+- [Thêm và quản lý lịch học](docs/nguoi2-lichhoc.md)
+- [Cấp quyền và thử nhắc giờ học](docs/nguoi2-nhaclich.md)
+- [Quy trình kiểm tra bản nháp từ ảnh TKB](docs/ban-nhap-nhap-lich.md)
 
 ## Chạy dự án
 

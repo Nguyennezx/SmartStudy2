@@ -100,7 +100,7 @@ public final class ScheduleCalendar {
             int endMinute = !ends.isBefore(dayEnd) ? 1440
                     : localEnd.getHour() * 60 + localEnd.getMinute();
             result.add(new ScheduleOccurrence(schedule, day, startMinute, endMinute, room, moved,
-                    schedule.getId() + "/" + originalDate));
+                    originalDate));
         }
     }
 

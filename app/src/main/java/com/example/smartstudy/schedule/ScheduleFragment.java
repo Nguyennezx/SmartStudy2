@@ -30,9 +30,11 @@ import com.example.smartstudy.R;
 import com.example.smartstudy.schedule.data.Schedule;
 import com.example.smartstudy.schedule.data.ScheduleCalendar;
 import com.example.smartstudy.schedule.data.ScheduleDAO;
+import com.example.smartstudy.schedule.data.ScheduleException;
 import com.example.smartstudy.schedule.data.ScheduleOccurrence;
 import com.example.smartstudy.schedule.data.ScheduleRules;
 import com.example.smartstudy.schedule.ui.ScheduleAdapter;
+import com.example.smartstudy.schedule.ui.OccurrenceEditActivity;
 import com.example.smartstudy.schedule.ui.ScheduleEditActivity;
 import com.example.smartstudy.schedule.ui.ScheduleTimelineView;
 import com.example.smartstudy.schedule.reminder.ReminderCoordinator;
@@ -50,6 +52,8 @@ import java.util.concurrent.Executors;
 public class ScheduleFragment extends Fragment {
     public static final String REQUEST_OPEN_DAY = "schedule_open_day";
     public static final String REQUEST_DATE = "date";
+    public static final String REQUEST_OPEN_EXAMS = "schedule_open_exams";
+    private boolean examMode;
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
     private View screen;
     private ScheduleDAO dao;
@@ -62,6 +66,7 @@ public class ScheduleFragment extends Fragment {
     private boolean dataReady;
     private int loadVersion;
     private List<Schedule> allSchedules = new ArrayList<>();
+    private java.util.Map<Long, List<ScheduleException>> exceptions = java.util.Collections.emptyMap();
     private List<ScheduleOccurrence> occurrences = new ArrayList<>();
     private DatePickerDialog dateDialog;
     private AlertDialog activeDialog;
@@ -93,6 +98,7 @@ public class ScheduleFragment extends Fragment {
             selectedDate = date == null ? null : LocalDate.parse(date);
             weekMode = savedInstanceState.getBoolean("calendar_week_mode");
         }
+        examMode = savedInstanceState != null && savedInstanceState.getBoolean("exam_mode");
         dao = new ScheduleDAO(requireContext());
         status = screen.findViewById(R.id.schedule_status);
         timeline = screen.findViewById(R.id.schedule_timeline);
@@ -101,7 +107,12 @@ public class ScheduleFragment extends Fragment {
                 showActions(event.getSchedule(), event);
             }
         });
-        screen.findViewById(R.id.schedule_add).setOnClickListener(v -> openAddSchedule());
+        screen.findViewById(R.id.schedule_add).setOnClickListener(v -> {
+            if (examMode) startActivity(new Intent(requireContext(), com.example.smartstudy.exam.ui.ExamEditActivity.class));
+            else openAddSchedule();
+        });
+        screen.findViewById(R.id.schedule_section_lessons).setOnClickListener(v -> setSection(false));
+        screen.findViewById(R.id.schedule_section_exams).setOnClickListener(v -> setSection(true));
         screen.findViewById(R.id.calendar_empty_add).setOnClickListener(v -> openAddSchedule());
         screen.findViewById(R.id.calendar_more).setOnClickListener(v -> showMore());
         screen.findViewById(R.id.calendar_previous).setOnClickListener(v -> changeWeek(-1));
@@ -127,8 +138,55 @@ public class ScheduleFragment extends Fragment {
                     try { selectedDate = LocalDate.parse(date); }
                     catch (java.time.DateTimeException invalid) { return; }
                     weekMode = false;
+                    setSection(false);
                     loadSchedules();
                 });
+        getParentFragmentManager().setFragmentResultListener(REQUEST_OPEN_EXAMS, getViewLifecycleOwner(),
+                (key, request) -> {
+                    setSection(true);
+                    getChildFragmentManager().setFragmentResult(
+                            com.example.smartstudy.exam.ui.ExamListFragment.REQUEST_UPCOMING, new Bundle());
+                });
+        setSection(examMode);
+    }
+
+    private void setSection(boolean showExams) {
+        examMode = showExams;
+        screen.findViewById(R.id.schedule_calendar_content).setVisibility(examMode ? View.GONE : View.VISIBLE);
+        screen.findViewById(R.id.exam_container).setVisibility(examMode ? View.VISIBLE : View.GONE);
+        screen.findViewById(R.id.calendar_more).setVisibility(examMode ? View.GONE : View.VISIBLE);
+        TextView add = screen.findViewById(R.id.schedule_add);
+        add.setText(examMode ? R.string.exam_add : R.string.calendar_plus);
+        add.setTextSize(examMode ? 14 : 28);
+        add.setContentDescription(getString(examMode ? R.string.exam_add : R.string.schedule_add));
+        add.setTooltipText(add.getContentDescription());
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) add.getLayoutParams();
+        params.width = examMode ? android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                : Math.round(48 * getResources().getDisplayMetrics().density);
+        params.height = examMode ? android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                : Math.round(48 * getResources().getDisplayMetrics().density);
+        add.setMinHeight(Math.round(48 * getResources().getDisplayMetrics().density));
+        int horizontalPadding = examMode ? Math.round(12 * getResources().getDisplayMetrics().density) : 0;
+        int verticalPadding = examMode ? Math.round(8 * getResources().getDisplayMetrics().density) : 0;
+        add.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
+        add.setLayoutParams(params);
+        add.setEnabled(examMode || !busy);
+        int[] buttons = {R.id.schedule_section_lessons, R.id.schedule_section_exams};
+        for (int index = 0; index < buttons.length; index++) {
+            TextView button = screen.findViewById(buttons[index]);
+            boolean selected = (index == 1) == examMode;
+            button.setSelected(selected);
+            button.setTextColor(ContextCompat.getColor(requireContext(), selected ? R.color.white : R.color.header_icon));
+        }
+        androidx.fragment.app.Fragment child = getChildFragmentManager().findFragmentByTag("exams");
+        if (child == null && examMode) {
+            child = new com.example.smartstudy.exam.ui.ExamListFragment();
+            getChildFragmentManager().beginTransaction().add(R.id.exam_container, child, "exams").commitNow();
+        }
+        if (child != null) {
+            getChildFragmentManager().beginTransaction().setMaxLifecycle(child, examMode
+                    ? androidx.lifecycle.Lifecycle.State.RESUMED : androidx.lifecycle.Lifecycle.State.STARTED).commitNow();
+        }
     }
 
     @Override
@@ -298,6 +356,7 @@ public class ScheduleFragment extends Fragment {
                     selectedDate = day;
                     displayZone = zone;
                     allSchedules = data.schedules;
+                    exceptions = data.exceptions;
                     occurrences = week;
                     dataReady = true;
                     setBusy(false);
@@ -461,16 +520,65 @@ public class ScheduleFragment extends Fragment {
         if (occurrence != null && occurrence.isMoved()) {
             details += "\n" + getString(R.string.calendar_moved);
         }
+        if (occurrence != null) {
+            activeDialog = new AlertDialog.Builder(dialogContext())
+                    .setTitle(schedule.getSubjectName())
+                    .setMessage(details)
+                    .setPositiveButton(R.string.occurrence_title, (dialog, which) -> startActivity(
+                            OccurrenceEditActivity.intent(requireContext(), schedule.getId(), occurrence.getOriginalDate())))
+                    .setNeutralButton(R.string.calendar_series_actions, (dialog, which) -> showActions(schedule, null))
+                    .setNegativeButton(R.string.subject_cancel, null)
+                    .show();
+            return;
+        }
         details += "\n\n" + getString(R.string.calendar_series_hint);
+        showSeriesActions(schedule, details);
+    }
+
+    private void showSeriesActions(Schedule schedule, String details) {
+        List<ScheduleException> changes = exceptions.getOrDefault(schedule.getId(), java.util.Collections.emptyList());
         activeDialog = new AlertDialog.Builder(dialogContext())
                 .setTitle(schedule.getSubjectName())
                 .setMessage(details)
-                .setPositiveButton(R.string.calendar_edit_series, (dialog, which) -> {
-                    Intent intent = new Intent(requireContext(), ScheduleEditActivity.class);
-                    intent.putExtra(ScheduleEditActivity.EXTRA_ID, schedule.getId());
-                    startActivity(intent);
+                .setPositiveButton(R.string.calendar_edit_series, (dialog, which) -> startActivity(
+                        new Intent(requireContext(), ScheduleEditActivity.class)
+                                .putExtra(ScheduleEditActivity.EXTRA_ID, schedule.getId())))
+                .setNeutralButton(changes.isEmpty() ? R.string.calendar_delete_series : R.string.calendar_series_manage,
+                        (dialog, which) -> {
+                            if (changes.isEmpty()) confirmDelete(schedule);
+                            else showSeriesOptions(schedule, changes);
+                        })
+                .setNegativeButton(R.string.subject_cancel, null)
+                .show();
+    }
+
+    private void showSeriesOptions(Schedule schedule, List<ScheduleException> changes) {
+        activeDialog = new AlertDialog.Builder(dialogContext())
+                .setTitle(schedule.getSubjectName())
+                .setItems(new String[]{getString(R.string.occurrence_manage),
+                        getString(R.string.calendar_delete_series)}, (dialog, which) -> {
+                    if (which == 0) showOccurrenceChanges(schedule, changes);
+                    else confirmDelete(schedule);
                 })
-                .setNeutralButton(R.string.calendar_delete_series, (dialog, which) -> confirmDelete(schedule))
+                .setNegativeButton(R.string.subject_cancel, null)
+                .show();
+    }
+
+    private void showOccurrenceChanges(Schedule schedule, List<ScheduleException> changes) {
+        List<ScheduleException> sorted = new ArrayList<>(changes);
+        sorted.sort(java.util.Comparator.comparing(change -> change.originalDate));
+        String[] labels = new String[sorted.size()];
+        for (int index = 0; index < labels.length; index++) {
+            ScheduleException change = sorted.get(index);
+            String original = LocalDate.parse(change.originalDate).format(dateFormat);
+            labels[index] = change.newDate == null
+                    ? getString(R.string.occurrence_cancelled_row, original)
+                    : getString(R.string.occurrence_moved, original, LocalDate.parse(change.newDate).format(dateFormat));
+        }
+        activeDialog = new AlertDialog.Builder(dialogContext())
+                .setTitle(R.string.occurrence_manage)
+                .setItems(labels, (dialog, which) -> startActivity(OccurrenceEditActivity.intent(
+                        requireContext(), schedule.getId(), LocalDate.parse(sorted.get(which).originalDate))))
                 .setNegativeButton(R.string.subject_cancel, null)
                 .show();
     }
@@ -520,7 +628,7 @@ public class ScheduleFragment extends Fragment {
 
     private void setBusy(boolean value) {
         busy = value;
-        screen.findViewById(R.id.schedule_add).setEnabled(!value);
+        screen.findViewById(R.id.schedule_add).setEnabled(examMode || !value);
         screen.findViewById(R.id.calendar_empty_add).setEnabled(!value);
         screen.findViewById(R.id.calendar_more).setEnabled(!value);
     }
@@ -531,6 +639,7 @@ public class ScheduleFragment extends Fragment {
             state.putString("calendar_selected_date", selectedDate.toString());
         }
         state.putBoolean("calendar_week_mode", weekMode);
+        state.putBoolean("exam_mode", examMode);
         super.onSaveInstanceState(state);
     }
 

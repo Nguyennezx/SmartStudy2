@@ -1,6 +1,6 @@
 package com.example.smartstudy.schedule.data;
 
-/** Chỉ đọc ngoại lệ đã có; giao diện đổi/hủy riêng một buổi sẽ làm sau. */
+/** Thay đổi hoặc hủy một buổi, được nhận diện bằng ngày gốc của lịch lặp. */
 public class ScheduleException {
     public final long scheduleId;
     public final String originalDate;

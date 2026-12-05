@@ -63,6 +63,61 @@ public class ScheduleDAOTest {
     }
 
     @Test
+    public void creatingSubjectAndScheduleRollsBackOnConflict() {
+        dao.save(schedule(0, 510, 630));
+        com.example.smartstudy.subject.data.Subject draft = new com.example.smartstudy.subject.data.Subject(
+                -1, "Môn mới", "Giảng viên", "#6C7EE1", false);
+        Schedule lesson = new Schedule(0, -1, 1, 540, 600, "2026-10-19", "2026-10-19",
+                "Asia/Ho_Chi_Minh", null, null, null);
+        com.example.smartstudy.subject.data.SubjectDAO subjects =
+                new com.example.smartstudy.subject.data.SubjectDAO(helper);
+        try {
+            dao.save(lesson, draft);
+            fail("Lịch trùng phải bị từ chối");
+        } catch (IllegalArgumentException expected) {
+            assertEquals(1, subjects.getActiveSubjects().size());
+        }
+        Schedule adjacent = new Schedule(0, -1, 1, 630, 690, "2026-10-19", "2026-10-19",
+                "Asia/Ho_Chi_Minh", null, null, null);
+        long saved = dao.save(adjacent, draft);
+        assertEquals("Môn mới", dao.getById(saved).getSubjectName());
+        assertEquals(2, subjects.getActiveSubjects().size());
+    }
+
+    @Test
+    public void changeOneOccurrenceAndRestoreChecksForConflicts() {
+        long id = dao.save(schedule(0, 510, 630));
+        String original = "2026-10-19";
+        ScheduleException cancel = new ScheduleException(id, original, null, null, null);
+        try {
+            dao.saveOccurrence(new ScheduleException(id, original, "2026-10-26", 510, 630), false);
+            fail("Không thể trùng với buổi tuần sau trong cùng lịch");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(dao.getCalendarData().exceptions.isEmpty());
+        }
+        dao.saveOccurrence(new ScheduleException(id, original, "2026-10-20", 540, 600, "B12"), false);
+        ScheduleDAO.CalendarData moved = dao.getCalendarData();
+        java.time.LocalDate tuesday = java.time.LocalDate.parse("2026-10-20");
+        java.util.List<ScheduleOccurrence> week = ScheduleCalendar.buildWeek(tuesday,
+                java.time.ZoneId.of(moved.timeZoneId), moved.schedules, moved.exceptions);
+        assertEquals(1, week.size());
+        assertEquals("B12", week.get(0).getRoom());
+        assertEquals(original, week.get(0).getOriginalDate().toString());
+        dao.saveOccurrence(cancel, false);
+        long blocker = dao.save(new Schedule(0, 1, 1, 510, 630, original, original,
+                "Asia/Ho_Chi_Minh", null, null, null));
+        try {
+            dao.saveOccurrence(cancel, true);
+            fail("Không thể khôi phục nếu giờ gốc đã bận");
+        } catch (IllegalArgumentException expected) {
+            assertNull(dao.getCalendarData().exceptions.get(id).get(0).newDate);
+        }
+        dao.delete(blocker);
+        dao.saveOccurrence(cancel, true);
+        assertTrue(dao.getCalendarData().exceptions.isEmpty());
+    }
+
+    @Test
     public void saveEditReopenAndDeletePreserveSubject() {
         long id = dao.save(schedule(0, 510, 630));
         assertEquals("A203", dao.getById(id).getRoom());

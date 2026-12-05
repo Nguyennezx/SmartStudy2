@@ -22,7 +22,7 @@ public class SubjectDAO {
         appContext = context.getApplicationContext();
     }
 
-    SubjectDAO(DatabaseHelper helper) {
+    public SubjectDAO(DatabaseHelper helper) {
         this.helper = helper;
         appContext = null;
     }
@@ -133,6 +133,7 @@ public class SubjectDAO {
             if (wasArchived && values.containsKey("is_archived")
                     && values.getAsInteger("is_archived") == 0) {
                 new ScheduleDAO(helper).validateSubjectRestore(id);
+                new com.example.smartstudy.exam.data.ExamDAO(helper).validateSubjectRestore(id);
             }
 
             values.put("updated_at_ms", Math.max(created, System.currentTimeMillis()));

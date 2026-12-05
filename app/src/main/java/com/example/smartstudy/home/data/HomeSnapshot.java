@@ -14,10 +14,12 @@ public final class HomeSnapshot {
     public final List<Task> tasks;
     public final Map<Long, String> teachers;
     public final long focusSeconds;
+    public final com.example.smartstudy.exam.data.Exam nextExam;
     public HomeSnapshot(LocalDate date, ZoneId zone, List<ScheduleOccurrence> lessons,
-                        List<Task> tasks, Map<Long, String> teachers, long focusSeconds) {
+                        List<Task> tasks, Map<Long, String> teachers, long focusSeconds, com.example.smartstudy.exam.data.Exam nextExam) {
         this.date = date; this.zone = zone; this.lessons = lessons;
         this.tasks = tasks; this.teachers = teachers; this.focusSeconds = focusSeconds;
+        this.nextExam = nextExam;
     }
     public static final class Task {
         public final long id, dueMillis;

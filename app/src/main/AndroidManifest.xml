@@ -46,10 +46,31 @@
 
         </receiver>
 
+        <receiver
+            android:name=".schedule.reminder.ScheduleExamReceiver"
+            android:exported="false" />
+
+        <activity
+            android:name=".exam.ui.ExamEditActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SmartStudy.Subject"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".exam.ui.ExamDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SmartStudy.Subject" />
+
         <activity
             android:name=".schedule.ui.ImportDraftActivity"
             android:exported="false"
             android:theme="@style/Theme.SmartStudy.Subject" />
+
+        <activity
+            android:name=".schedule.ui.OccurrenceEditActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SmartStudy.Subject"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".schedule.ui.ScheduleEditActivity"

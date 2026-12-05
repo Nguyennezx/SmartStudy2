@@ -69,12 +69,14 @@ public class ScheduleEditActivity extends AppCompatActivity {
     private TimePickerDialog timeDialog;
     private String importName = "", importTeacher = "";
     private boolean subjectMatchAttempted;
-    private long createdSubjectId;
+    private Bundle subjectDraft;
+    private boolean selectNewSubject;
     private SubjectMatcher.Result subjectMatch;
     private final ActivityResultLauncher<Intent> createSubject = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    createdSubjectId = result.getData().getLongExtra(SubjectActivity.EXTRA_CREATED_ID, 0);
+                    subjectDraft = result.getData().getBundleExtra(SubjectActivity.EXTRA_SUBJECT_DRAFT);
+                    selectNewSubject = subjectDraft != null;
                 }
             });
 
@@ -97,7 +99,8 @@ public class ScheduleEditActivity extends AppCompatActivity {
             importTeacher = imported.getString("import_teacher_name", "");
         }
         subjectMatchAttempted = state != null && state.getBoolean("subject_match_attempted");
-        createdSubjectId = state == null ? 0 : state.getLong("created_subject_id", 0);
+        subjectDraft = state == null ? null : state.getBundle("subject_draft");
+        selectNewSubject = state != null && state.getBoolean("select_new_subject");
         subjectSpinner = findViewById(R.id.schedule_input_subject);
         daySpinner = findViewById(R.id.schedule_input_day);
         reminderSpinner = findViewById(R.id.schedule_input_reminder);
@@ -116,11 +119,15 @@ public class ScheduleEditActivity extends AppCompatActivity {
         findViewById(R.id.schedule_edit_back).setOnClickListener(v -> finish());
         findViewById(R.id.schedule_edit_subjects).setOnClickListener(v ->
                 startActivity(new Intent(this, SubjectActivity.class)));
-        findViewById(R.id.import_subject_add).setOnClickListener(v -> {
+        View addSubject = findViewById(R.id.import_subject_add);
+        addSubject.setVisibility(editingId == 0 ? View.VISIBLE : View.GONE);
+        addSubject.setOnClickListener(v -> {
             if (loading || model.isSaving()) return;
             createSubject.launch(new Intent(this, SubjectActivity.class)
-                    .putExtra(SubjectActivity.EXTRA_CREATE_NAME, importName)
-                    .putExtra(SubjectActivity.EXTRA_CREATE_TEACHER, importTeacher));
+                    .putExtra(SubjectActivity.EXTRA_CREATE_NAME, subjectDraft == null
+                            ? importName : subjectDraft.getString("name"))
+                    .putExtra(SubjectActivity.EXTRA_CREATE_TEACHER, subjectDraft == null
+                            ? importTeacher : subjectDraft.getString("teacher")));
         });
         subjectSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { showSubjectMatch(); }
@@ -197,11 +204,6 @@ public class ScheduleEditActivity extends AppCompatActivity {
                     subjects = available;
                     subjectMatch = matched;
                     zone = timeZone;
-                    if (subjects.isEmpty() && importName.isEmpty()) {
-                        loaded = false;
-                        showError(getString(R.string.schedule_need_subject));
-                        return;
-                    }
                     populate(existing);
                     showSubjectMatch();
                     loaded = true;
@@ -231,9 +233,13 @@ public class ScheduleEditActivity extends AppCompatActivity {
             if (subjectId <= 0) subjectId = subjectMatch.uniqueId();
             subjectMatchAttempted = true;
         }
-        if (createdSubjectId > 0) {
-            subjectId = createdSubjectId;
-            createdSubjectId = 0;
+        if (selectNewSubject) {
+            subjectId = -1;
+            selectNewSubject = false;
+        }
+        if (subjectDraft != null) {
+            subjects = new ArrayList<>(subjects);
+            subjects.add(newSubject());
         }
         int selected = -1;
         for (int i = 0; i < subjects.size(); i++) {
@@ -285,17 +291,28 @@ public class ScheduleEditActivity extends AppCompatActivity {
         draft = null;
     }
 
+    private Subject newSubject() {
+        long semester = subjectDraft.getLong("semester");
+        return new Subject(-1, subjectDraft.getString("name"), subjectDraft.getString("teacher"),
+                subjectDraft.getString("color"), false, semester == 0 ? null : semester,
+                getString(R.string.schedule_subject_pending));
+    }
+
     private void showSubjectMatch() {
         View banner = findViewById(R.id.import_subject_banner);
-        if (importName.isEmpty() || subjectMatch == null) { banner.setVisibility(View.GONE); return; }
         int position = subjectSpinner.getSelectedItemPosition();
+        if (position >= 0 && position < subjects.size() && subjects.get(position).getId() == -1) {
+            banner.setVisibility(View.VISIBLE);
+            ((TextView) findViewById(R.id.import_subject_message)).setText(R.string.schedule_subject_pending);
+            return;
+        }
+        if (importName.isEmpty() || subjectMatch == null) { banner.setVisibility(View.GONE); return; }
         if (position >= 0 && position < subjects.size() && subjects.get(position).getId() > 0) {
             banner.setVisibility(View.GONE);
             return;
         }
         banner.setVisibility(View.VISIBLE);
         String message;
-        boolean canCreate = subjectMatch.exact.isEmpty() && subjectMatch.archived.isEmpty();
         if (!subjectMatch.exact.isEmpty()) {
             message = getString(R.string.import_subject_ambiguous, importName);
         } else if (!subjectMatch.archived.isEmpty()) {
@@ -310,7 +327,6 @@ public class ScheduleEditActivity extends AppCompatActivity {
             message = getString(R.string.import_subject_suggest, importName, names.toString());
         } else message = getString(R.string.import_subject_missing, importName);
         ((TextView) findViewById(R.id.import_subject_message)).setText(message);
-        findViewById(R.id.import_subject_add).setVisibility(canCreate ? View.VISIBLE : View.GONE);
     }
 
     private void adaptPickerRows() {
@@ -361,7 +377,7 @@ public class ScheduleEditActivity extends AppCompatActivity {
             return;
         }
         int position = subjectSpinner.getSelectedItemPosition();
-        if (position < 0 || position >= subjects.size() || subjects.get(position).getId() <= 0) {
+        if (position < 0 || position >= subjects.size() || subjects.get(position).getId() == 0) {
             showError(getString(R.string.schedule_need_subject));
             return;
         }
@@ -371,13 +387,13 @@ public class ScheduleEditActivity extends AppCompatActivity {
                 zone, roomInput.getText().toString(), noteInput.getText().toString(),
                 reminders.get(reminderSpinner.getSelectedItemPosition()));
         try {
-            ScheduleRules.validate(schedule);
+            if (schedule.getSubjectId() > 0) ScheduleRules.validate(schedule);
         } catch (IllegalArgumentException error) {
             showError(error.getMessage());
             return;
         }
         errorText.setVisibility(View.GONE);
-        model.save(schedule);
+        model.save(schedule, schedule.getSubjectId() == -1 ? newSubject() : null);
         enableForm(false);
     }
 
@@ -453,7 +469,8 @@ public class ScheduleEditActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("subject_match_attempted", subjectMatchAttempted);
-        state.putLong("created_subject_id", createdSubjectId);
+        state.putBundle("subject_draft", subjectDraft);
+        state.putBoolean("select_new_subject", selectNewSubject);
         if (loaded) {
             state.putAll(captureDraft());
         } else if (draft != null) {

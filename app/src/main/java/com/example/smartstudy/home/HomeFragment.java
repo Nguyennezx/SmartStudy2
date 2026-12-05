@@ -23,6 +23,7 @@ import com.example.smartstudy.schedule.data.ScheduleOccurrence;
 import com.example.smartstudy.schedule.data.ScheduleRules;
 import com.example.smartstudy.schedule.reminder.ReminderCoordinator;
 import com.example.smartstudy.schedule.ui.ScheduleEditActivity;
+import com.example.smartstudy.schedule.ui.OccurrenceEditActivity;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import java.time.Duration;
 import java.time.Instant;
@@ -56,6 +57,10 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, state);
         model = new ViewModelProvider(this).get(HomeViewModel.class);
         view.findViewById(R.id.home_view_schedule).setOnClickListener(v -> openSchedule());
+        view.findViewById(R.id.home_view_exams).setOnClickListener(v -> {
+            getParentFragmentManager().setFragmentResult(ScheduleFragment.REQUEST_OPEN_EXAMS, new Bundle());
+            navigate(R.id.nav_schedule);
+        });
         view.findViewById(R.id.home_start_study).setOnClickListener(v -> navigate(R.id.nav_study));
         view.findViewById(R.id.home_status).setOnClickListener(v -> model.reload());
         model.state().observe(getViewLifecycleOwner(), result -> {
@@ -150,6 +155,23 @@ public class HomeFragment extends Fragment {
         }
         tasks.setVisibility(snapshot.tasks.isEmpty() ? View.GONE : View.VISIBLE);
         screen.findViewById(R.id.home_tasks_empty).setVisibility(snapshot.tasks.isEmpty() ? View.VISIBLE : View.GONE);
+        com.example.smartstudy.exam.data.Exam exam = snapshot.nextExam;
+        View examCard = screen.findViewById(R.id.home_exam_card);
+        examCard.setVisibility(exam == null ? View.GONE : View.VISIBLE);
+        screen.findViewById(R.id.home_exams_empty).setVisibility(exam == null ? View.VISIBLE : View.GONE);
+        if (exam != null) {
+            setText(screen, R.id.home_exam_subject, exam.subjectName);
+            setText(screen, R.id.home_exam_title, exam.title);
+            setText(screen, R.id.home_exam_time, Instant.ofEpochMilli(exam.startsAt).atZone(snapshot.zone)
+                    .format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm")));
+            setText(screen, R.id.home_exam_location, exam.location == null || exam.location.trim().isEmpty()
+                    ? getString(R.string.exam_no_location) : exam.location);
+            setText(screen, R.id.home_exam_state, com.example.smartstudy.exam.data.ExamRules.relativeLabel(
+                    exam, now.toEpochMilli(), snapshot.zone) + (exam.semesterName == null ? "" : " · " + exam.semesterName));
+            examCard.setOnClickListener(v -> startActivity(new Intent(requireContext(),
+                    com.example.smartstudy.exam.ui.ExamDetailActivity.class)
+                    .putExtra(com.example.smartstudy.exam.ui.ExamDetailActivity.EXTRA_ID, exam.id)));
+        }
         long minutes = snapshot.focusSeconds / 60;
         String focus = minutes < 60 ? getString(R.string.home_duration_minutes, minutes)
                 : getString(R.string.home_duration_hours, minutes / 60, minutes % 60);
@@ -169,6 +191,9 @@ public class HomeFragment extends Fragment {
         activeDialog = new AlertDialog.Builder(new ContextThemeWrapper(requireContext(), R.style.Theme_SmartStudy_Subject))
                 .setTitle(lesson.getSchedule().getSubjectName()).setMessage(details)
                 .setNegativeButton(R.string.subject_cancel, null)
+                .setNeutralButton(R.string.occurrence_title, (dialog, which) -> startActivity(
+                        OccurrenceEditActivity.intent(requireContext(), lesson.getSchedule().getId(),
+                                lesson.getOriginalDate())))
                 .setPositiveButton(R.string.calendar_edit_series, (dialog, which) -> startActivity(
                         new Intent(requireContext(), ScheduleEditActivity.class)
                                 .putExtra(ScheduleEditActivity.EXTRA_ID, lesson.getSchedule().getId())))

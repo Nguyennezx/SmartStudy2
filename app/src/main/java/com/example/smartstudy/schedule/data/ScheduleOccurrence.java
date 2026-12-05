@@ -10,22 +10,22 @@ public class ScheduleOccurrence {
     private final int endMinute;
     private final String room;
     private final boolean moved;
-    private final String occurrenceKey;
+    private final LocalDate originalDate;
 
     public ScheduleOccurrence(Schedule schedule, LocalDate date, int startMinute,
                               int endMinute, String room, boolean moved) {
-        this(schedule, date, startMinute, endMinute, room, moved, schedule.getId() + "/" + date);
+        this(schedule, date, startMinute, endMinute, room, moved, date);
     }
 
     public ScheduleOccurrence(Schedule schedule, LocalDate date, int startMinute,
-                              int endMinute, String room, boolean moved, String occurrenceKey) {
+                              int endMinute, String room, boolean moved, LocalDate originalDate) {
         this.schedule = schedule;
         this.date = date;
         this.startMinute = startMinute;
         this.endMinute = endMinute;
         this.room = room;
         this.moved = moved;
-        this.occurrenceKey = occurrenceKey;
+        this.originalDate = originalDate;
     }
 
     public Schedule getSchedule() {
@@ -53,6 +53,8 @@ public class ScheduleOccurrence {
     }
 
     public String getOccurrenceKey() {
-        return occurrenceKey;
+        return schedule.getId() + "/" + originalDate;
     }
+
+    public LocalDate getOriginalDate() { return originalDate; }
 }

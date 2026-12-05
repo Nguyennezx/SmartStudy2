@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="reminder_channel_name">Nhắc giờ học</string>
-    <string name="reminder_channel_description">Nhắc các buổi học theo lịch và số phút bạn chọn.</string>
+    <string name="reminder_channel_name">Nhắc lịch học và lịch thi</string>
+    <string name="reminder_channel_description">Nhắc buổi học và lịch thi theo số phút bạn chọn.</string>
     <string name="reminder_upcoming_title">Sắp đến giờ học: %1$s</string>
     <string name="reminder_started_title">Đã đến giờ học: %1$s</string>
     <string name="reminder_sync_failed">Chưa cập nhật được nhắc giờ học. Vui lòng thử lại.</string>
