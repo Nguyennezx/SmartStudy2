@@ -24,4 +24,10 @@ public final class BlePermissions {
         }
         return true;
     }
+
+    public static boolean notificationsGranted(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true;
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
 }

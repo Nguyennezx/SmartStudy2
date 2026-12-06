@@ -13,14 +13,87 @@ import androidx.annotation.Nullable;
 
 /** Side-view illustration: the upper body rotates at the hip, the room stays fixed. */
 public class PostureView extends View {
-    private static final float HIP_X = 132f;
-    private static final float HIP_Y = 174f;
+    public enum Tone { NEUTRAL, GOOD, RECLINE, WARNING, DANGER }
+
+    static final float HIP_X = 132f;
+    static final float HIP_Y = 174f;
+    static final float SHOULDER_LOCAL_X = 6f;
+    static final float SHOULDER_LOCAL_Y = -60f;
+    static final float UPPER_ARM_LENGTH = 38f;
+    static final float FOREARM_LENGTH = 38f;
+    private static final float MAX_ARM_REACH = 73f;
+    private static final float MIN_ARM_REACH = 18f;
+
+    /** Constant-length 2-segment arm pose so the arm never stretches at any torso tilt. */
+    public static final class ArmPose {
+        public final float shoulderX, shoulderY;
+        public final float elbowX, elbowY;
+        public final float handX, handY;
+
+        ArmPose(float shoulderX, float shoulderY, float elbowX, float elbowY,
+                float handX, float handY) {
+            this.shoulderX = shoulderX;
+            this.shoulderY = shoulderY;
+            this.elbowX = elbowX;
+            this.elbowY = elbowY;
+            this.handX = handX;
+            this.handY = handY;
+        }
+    }
+
+    public static ArmPose computeArmPose(float displayedAngleDegrees) {
+        double radians = Math.toRadians(displayedAngleDegrees);
+        float cos = (float) Math.cos(radians);
+        float sin = (float) Math.sin(radians);
+        float shoulderX = HIP_X + SHOULDER_LOCAL_X * cos - SHOULDER_LOCAL_Y * sin;
+        float shoulderY = HIP_Y + SHOULDER_LOCAL_X * sin + SHOULDER_LOCAL_Y * cos;
+
+        // Keyboard sits ergonomically in front of the person; hand slides gently as torso leans.
+        float targetX = Math.min(218f, 194f + Math.max(0f, displayedAngleDegrees) * 0.45f);
+        float targetY = 150f;
+        float dx = targetX - shoulderX;
+        float dy = targetY - shoulderY;
+        float dist = (float) Math.hypot(dx, dy);
+
+        float handX = targetX;
+        float handY = targetY;
+        if (dist < 1e-3f) {
+            dx = 1f;
+            dy = 0f;
+            dist = MIN_ARM_REACH;
+            handX = shoulderX + dist;
+            handY = shoulderY;
+        } else if (dist > MAX_ARM_REACH) {
+            float scale = MAX_ARM_REACH / dist;
+            handX = shoulderX + dx * scale;
+            handY = shoulderY + dy * scale;
+            dist = MAX_ARM_REACH;
+        } else if (dist < MIN_ARM_REACH) {
+            float scale = MIN_ARM_REACH / dist;
+            handX = shoulderX + dx * scale;
+            handY = shoulderY + dy * scale;
+            dist = MIN_ARM_REACH;
+        }
+
+        // Exact 2-bone law of cosines: upper arm and forearm keep constant lengths.
+        float l1 = UPPER_ARM_LENGTH;
+        float l2 = FOREARM_LENGTH;
+        float cosA = (l1 * l1 + dist * dist - l2 * l2) / (2f * l1 * dist);
+        cosA = Math.max(-1f, Math.min(1f, cosA));
+        float baseAngle = (float) Math.atan2(handY - shoulderY, handX - shoulderX);
+        float elbowAngle = baseAngle + (float) Math.acos(cosA);
+        float elbowX = shoulderX + l1 * (float) Math.cos(elbowAngle);
+        float elbowY = shoulderY + l1 * (float) Math.sin(elbowAngle);
+        return new ArmPose(shoulderX, shoulderY, elbowX, elbowY, handX, handY);
+    }
+
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final DashPathEffect dashed = new DashPathEffect(new float[]{5, 6}, 0);
     private final PoseSmoother motion = new PoseSmoother();
     private float angle, baseline;
-    private boolean outside, enabled, assessing;
+    private boolean enabled;
+    private Tone tone = Tone.NEUTRAL;
     private long lastFrameNanos;
 
     public PostureView(Context context, @Nullable AttributeSet attrs) {
@@ -32,7 +105,7 @@ public class PostureView extends View {
         float density = getResources().getDisplayMetrics().density;
         int width = resolveSize(Math.round(360f * density), widthMeasureSpec);
         // Preserve the drawing's aspect ratio in both narrow tablet columns and phone cards.
-        int height = Math.round(Math.min(width * 260f / 360f, 360f * density));
+        int height = Math.round(Math.min(width * 244f / 360f, 320f * density));
         setMeasuredDimension(width, resolveSize(height, heightMeasureSpec));
     }
 
@@ -43,14 +116,20 @@ public class PostureView extends View {
 
     /** Orientation stays live while the firmware temporarily pauses posture assessment. */
     public void setPose(float angle, float baseline, boolean outside, boolean hasData, boolean assessing) {
-        if (this.angle == angle && this.baseline == baseline && this.outside == outside
-                && this.enabled == hasData && this.assessing == assessing) return;
+        Tone mapped = (!hasData || !assessing) ? Tone.NEUTRAL : outside ? Tone.WARNING : Tone.GOOD;
+        setPose(angle, baseline, mapped, hasData);
+    }
+
+    /** Full tone-aware pose update synchronized with firmware posture states. */
+    public void setPose(float angle, float baseline, Tone nextTone, boolean hasData) {
+        Tone resolvedTone = hasData && nextTone != null ? nextTone : Tone.NEUTRAL;
+        if (this.angle == angle && this.baseline == baseline
+                && this.enabled == hasData && this.tone == resolvedTone) return;
         boolean wasSettled = motion.isSettled();
         this.angle = angle;
         this.baseline = baseline;
-        this.outside = outside;
         this.enabled = hasData;
-        this.assessing = hasData && assessing;
+        this.tone = resolvedTone;
         motion.setTarget(angle, hasData);
         if (wasSettled || !hasData) lastFrameNanos = 0;
         postInvalidateOnAnimation();
@@ -80,19 +159,24 @@ public class PostureView extends View {
                 (getHeight() - 260f * scale) / 2f);
         canvas.scale(scale, scale);
 
-        // A quiet floor, fixed chair and desk establish the frame of reference.
-        fill(0xFFDCE7F8);
-        canvas.drawOval(49, 234, 332, 249, paint);
-        line(canvas, 42, 239, 333, 239, 0xFFADBDD8, 1.5f);
+        // Floor, chair and ergonomically positioned desk establish the frame of reference.
+        fill(0xFFE3ECFA);
+        canvas.drawOval(46, 234, 318, 249, paint);
+        line(canvas, 42, 239, 318, 239, 0xFFB8C7E0, 1.5f);
+
+        // Chair
         line(canvas, 88, 122, 99, 190, 0xFF8A9BBB, 7);
         line(canvas, 99, 190, 174, 190, 0xFF8A9BBB, 8);
         line(canvas, 103, 195, 97, 237, 0xFF8A9BBB, 4);
         line(canvas, 166, 195, 173, 237, 0xFF8A9BBB, 4);
-        line(canvas, 224, 163, 319, 163, 0xFF7F94BA, 5);
-        line(canvas, 235, 167, 235, 237, 0xFF9BAECC, 4);
-        line(canvas, 310, 167, 310, 237, 0xFF9BAECC, 4);
-        line(canvas, 264, 155, 302, 155, 0xFF546785, 3);
-        line(canvas, 302, 155, 313, 114, 0xFF546785, 3);
+
+        // Desk placed at natural sitting distance; legs stay clear of the person's knees/feet.
+        line(canvas, 178, 158, 306, 158, 0xFF7F94BA, 5);
+        line(canvas, 216, 162, 216, 237, 0xFF9BAECC, 4);
+        line(canvas, 294, 162, 294, 237, 0xFF9BAECC, 4);
+        // Laptop base & angled screen
+        line(canvas, 196, 152, 242, 152, 0xFF546785, 3);
+        line(canvas, 242, 152, 255, 114, 0xFF546785, 3);
 
         // Legs are anchored to the seat and stay still when the upper body tilts.
         path.reset();
@@ -113,8 +197,8 @@ public class PostureView extends View {
         canvas.restore();
 
         float displayedAngle = motion.angle();
-        int accent = !assessing ? 0xFF9BA8BF : outside ? 0xFFE69360 : 0xFF59B89F;
-        int shirt = !assessing ? 0xFFD4DCE9 : outside ? 0xFFFFE0CA : 0xFFC7E9E4;
+        int accent = accentColor(tone);
+        int shirt = shirtColor(tone);
         canvas.save();
         canvas.rotate(displayedAngle, HIP_X, HIP_Y);
 
@@ -163,16 +247,26 @@ public class PostureView extends View {
         line(canvas, 118, 133, 119, 142, 0xFFB8F2DF, 2);
         canvas.restore();
 
-        // The shoulder follows the torso while the hand rests near the keyboard.
-        double radians = Math.toRadians(displayedAngle);
-        float shoulderX = HIP_X + (float) (7 * Math.cos(radians) + 65 * Math.sin(radians));
-        float shoulderY = HIP_Y + (float) (7 * Math.sin(radians) - 65 * Math.cos(radians));
+        // Constant-length 2-segment arm follows the shoulder smoothly without ever stretching.
+        ArmPose arm = computeArmPose(displayedAngle);
         path.reset();
-        path.moveTo(shoulderX, shoulderY);
-        path.lineTo((shoulderX + 257) / 2f, 151);
-        path.lineTo(257, 155);
+        path.moveTo(arm.shoulderX, arm.shoulderY);
+        path.lineTo(arm.elbowX, arm.elbowY);
+        path.lineTo(arm.handX, arm.handY);
         strokePath(canvas, 0xFF536789, 11);
         strokePath(canvas, 0xFFF8FAFF, 7);
+        // Short shirt sleeve cap at the shoulder for a natural joint.
+        float sleeveRatio = 0.34f;
+        float sleeveX = arm.shoulderX + (arm.elbowX - arm.shoulderX) * sleeveRatio;
+        float sleeveY = arm.shoulderY + (arm.elbowY - arm.shoulderY) * sleeveRatio;
+        line(canvas, arm.shoulderX, arm.shoulderY, sleeveX, sleeveY, 0xFF536789, 12);
+        line(canvas, arm.shoulderX, arm.shoulderY, sleeveX, sleeveY, shirt, 8);
+        // Rounded hand resting near keyboard
+        fill(0xFFF8FAFF);
+        canvas.drawCircle(arm.handX, arm.handY, 4.2f, paint);
+        stroke(0xFF536789, 1.8f);
+        canvas.drawCircle(arm.handX, arm.handY, 4.2f, paint);
+
         fill(accent);
         canvas.drawCircle(HIP_X, HIP_Y, 5, paint);
         canvas.restore();
@@ -180,6 +274,26 @@ public class PostureView extends View {
             postInvalidateOnAnimation();
         } else {
             lastFrameNanos = 0;
+        }
+    }
+
+    private static int accentColor(Tone tone) {
+        switch (tone) {
+            case GOOD: return 0xFF59B89F;
+            case RECLINE: return 0xFF6C7AF0;
+            case WARNING: return 0xFFE69360;
+            case DANGER: return 0xFFE04F4F;
+            default: return 0xFF9BA8BF;
+        }
+    }
+
+    private static int shirtColor(Tone tone) {
+        switch (tone) {
+            case GOOD: return 0xFFC7E9E4;
+            case RECLINE: return 0xFFDCE1FF;
+            case WARNING: return 0xFFFFE0CA;
+            case DANGER: return 0xFFFFD6D6;
+            default: return 0xFFD4DCE9;
         }
     }
 

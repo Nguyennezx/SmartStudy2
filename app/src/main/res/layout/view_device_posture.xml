@@ -1,15 +1,234 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView style="@style/DeviceCard" app:cardBackgroundColor="#EAF2FF" app:strokeColor="#DEE9FC" xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-      <TextView android:id="@+id/device_posture_status" style="@style/DeviceHeading" android:layout_width="0dp" android:layout_weight="1" />
-      <TextView android:id="@+id/device_angle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#5E6FF3" android:textSize="32sp" android:textStyle="bold" />
+<com.google.android.material.card.MaterialCardView style="@style/DeviceCard"
+    app:cardBackgroundColor="#FFFFFF"
+    app:strokeColor="#DCE5F7"
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:padding="18dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+      <LinearLayout
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:orientation="vertical">
+        <TextView
+            android:id="@+id/device_posture_status"
+            style="@style/DeviceHeading"
+            android:textSize="18sp" />
+        <TextView
+            android:id="@+id/device_angle_caption"
+            style="@style/DeviceBody"
+            android:layout_marginTop="3dp"
+            android:textSize="13sp" />
+      </LinearLayout>
+      <TextView
+          android:id="@+id/device_angle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="12dp"
+          android:gravity="end"
+          android:minWidth="64dp"
+          android:textColor="#5E6FF3"
+          android:textSize="30sp"
+          android:textStyle="bold" />
     </LinearLayout>
-    <TextView android:id="@+id/device_angle_caption" style="@style/DeviceBody" android:layout_marginTop="4dp" />
-    <com.example.smartstudy.device.ui.PostureView android:id="@+id/device_posture_view" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:importantForAccessibility="no" />
-    <TextView style="@style/DeviceBody" android:gravity="center" android:text="@string/device_reference_legend" android:textSize="12sp" />
-    <com.google.android.material.button.MaterialButton android:id="@+id/device_calibrate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/device_calibrate" android:textAllCaps="false" android:textColor="@color/device_action_text" android:textSize="14sp" app:backgroundTint="@color/device_action_background" app:cornerRadius="16dp" android:minHeight="56dp" />
-    <TextView android:id="@+id/device_calibration_status" style="@style/DeviceBody"
-        android:layout_marginTop="8dp" android:textSize="12sp" android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/device_alert_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        app:cardBackgroundColor="#EFF4FF"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#DFE8FA"
+        app:strokeWidth="1dp">
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical"
+          android:paddingHorizontal="8dp"
+          android:paddingTop="6dp"
+          android:paddingBottom="10dp">
+        <com.example.smartstudy.device.ui.PostureView
+            android:id="@+id/device_posture_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+        <TextView
+            style="@style/DeviceBody"
+            android:gravity="center"
+            android:text="@string/device_reference_legend"
+            android:textSize="11sp" />
+        <com.example.smartstudy.device.ui.RollBalanceView
+            android:id="@+id/device_roll_balance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:importantForAccessibility="no" />
+      </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <LinearLayout
+        android:id="@+id/device_metrics_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+      <com.google.android.material.card.MaterialCardView
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          app:cardBackgroundColor="#F7F9FE"
+          app:cardCornerRadius="12dp"
+          app:cardElevation="0dp"
+          app:strokeColor="#E6ECF8"
+          app:strokeWidth="1dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingVertical="10dp"
+            android:paddingHorizontal="6dp">
+          <TextView
+              style="@style/DeviceBody"
+              android:gravity="center"
+              android:text="@string/ble_metric_upper_label"
+              android:textSize="11sp" />
+          <TextView
+              android:id="@+id/device_metric_upper"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="2dp"
+              android:text="@string/device_empty_angle"
+              android:textColor="#191D3D"
+              android:textSize="16sp"
+              android:textStyle="bold" />
+        </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
+
+      <com.google.android.material.card.MaterialCardView
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="8dp"
+          android:layout_weight="1"
+          app:cardBackgroundColor="#F7F9FE"
+          app:cardCornerRadius="12dp"
+          app:cardElevation="0dp"
+          app:strokeColor="#E6ECF8"
+          app:strokeWidth="1dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingVertical="10dp"
+            android:paddingHorizontal="6dp">
+          <TextView
+              style="@style/DeviceBody"
+              android:gravity="center"
+              android:text="@string/ble_metric_lower_label"
+              android:textSize="11sp" />
+          <TextView
+              android:id="@+id/device_metric_lower"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="2dp"
+              android:text="@string/device_empty_angle"
+              android:textColor="#191D3D"
+              android:textSize="16sp"
+              android:textStyle="bold" />
+        </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
+
+      <com.google.android.material.card.MaterialCardView
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="8dp"
+          android:layout_weight="1"
+          app:cardBackgroundColor="#F7F9FE"
+          app:cardCornerRadius="12dp"
+          app:cardElevation="0dp"
+          app:strokeColor="#E6ECF8"
+          app:strokeWidth="1dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingVertical="10dp"
+            android:paddingHorizontal="6dp">
+          <TextView
+              style="@style/DeviceBody"
+              android:gravity="center"
+              android:text="@string/ble_metric_bend_label"
+              android:textSize="11sp" />
+          <TextView
+              android:id="@+id/device_metric_bend"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="2dp"
+              android:text="@string/device_empty_angle"
+              android:textColor="#191D3D"
+              android:textSize="16sp"
+              android:textStyle="bold" />
+        </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/device_calibrate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:minHeight="52dp"
+        android:text="@string/device_calibrate"
+        android:textAllCaps="false"
+        android:textColor="@color/device_action_text"
+        android:textSize="14sp"
+        app:backgroundTint="@color/device_action_background"
+        app:cornerRadius="14dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/device_reset_ble"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:minHeight="48dp"
+        android:text="@string/ble_reset_cmd"
+        android:textAllCaps="false"
+        android:textSize="14sp"
+        app:cornerRadius="14dp" />
+
+    <TextView
+        android:id="@+id/device_calibration_status"
+        style="@style/DeviceBody"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textSize="12sp"
+        android:visibility="gone" />
   </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

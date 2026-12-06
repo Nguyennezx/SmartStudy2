@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/device_session_card"
+    style="@style/DeviceCard">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                style="@style/DeviceHeading"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="@string/ble_session_title"
+                android:textSize="18sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/device_session_reset"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="40dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/ble_session_reset"
+                android:textAllCaps="false"
+                android:textColor="#5462CF"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                app:cardBackgroundColor="#F7F9FE"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#E6ECF8"
+                app:strokeWidth="1dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="10dp">
+                    <TextView
+                        style="@style/DeviceBody"
+                        android:gravity="center"
+                        android:text="@string/ble_session_tracked_label"
+                        android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/device_session_tracked"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ble_zero_time"
+                        android:textColor="#191D3D"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/device_session_tracked_sub"
+                        style="@style/DeviceBody"
+                        android:layout_marginTop="2dp"
+                        android:gravity="center"
+                        android:text="@string/ble_session_waiting"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                app:cardBackgroundColor="#F0FAF6"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#D3EFE5"
+                app:strokeWidth="1dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="10dp">
+                    <TextView
+                        style="@style/DeviceBody"
+                        android:gravity="center"
+                        android:text="@string/ble_session_good_label"
+                        android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/device_session_good"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ble_zero_time"
+                        android:textColor="#267B69"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/device_session_percent"
+                        style="@style/DeviceBody"
+                        android:layout_marginTop="2dp"
+                        android:gravity="center"
+                        android:text="@string/ble_percent_empty"
+                        android:textColor="#267B69"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                app:cardBackgroundColor="#FFF5F5"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#FADDDD"
+                app:strokeWidth="1dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="10dp">
+                    <TextView
+                        style="@style/DeviceBody"
+                        android:gravity="center"
+                        android:text="@string/ble_session_bad_label"
+                        android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/device_session_bad"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/ble_zero_time"
+                        android:textColor="#C93232"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/device_session_alerts"
+                        style="@style/DeviceBody"
+                        android:layout_marginTop="2dp"
+                        android:gravity="center"
+                        android:text="@string/ble_session_alerts_zero"
+                        android:textColor="#C93232"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/device_reminder_timer"
+            style="@style/DeviceBody"
+            android:layout_marginTop="14dp"
+            android:text="@string/ble_reminder_countdown_default"
+            android:textColor="#303957"
+            android:textSize="13sp" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/device_reminder_progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:max="100"
+            android:progress="0"
+            app:indicatorColor="#6273F4"
+            app:trackColor="#E5EAF8"
+            app:trackCornerRadius="4dp"
+            app:trackThickness="6dp" />
+
+        <TextView
+            android:id="@+id/device_calibration_time"
+            style="@style/DeviceBody"
+            android:layout_marginTop="10dp"
+            android:text="@string/ble_calib_time_none"
+            android:textSize="12sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="12dp"
+            android:background="#ECEFF8" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/device_phone_alert_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:minHeight="48dp"
+            android:text="@string/ble_phone_alert_title"
+            android:textColor="#191D3D"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/DeviceBody"
+            android:text="@string/ble_phone_alert_desc"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/device_notif_permission_hint"
+            style="@style/DeviceBody"
+            android:layout_marginTop="8dp"
+            android:background="#FFF4E5"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="8dp"
+            android:text="@string/ble_notif_permission_hint"
+            android:textColor="#B45309"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

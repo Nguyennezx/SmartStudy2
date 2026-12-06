@@ -1,56 +1,71 @@
 # Thiết bị BLE SmartStudy
 
-## Kết nối
+## Kết nối (Nordic UART Service)
 
 - Android 12 trở lên: xin quyền Nearby devices (`BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT`). App không suy ra vị trí từ BLE.
 - Android 8.1–11: quyền Bluetooth cũ, quyền vị trí chính xác khi chạy và yêu cầu bật dịch vụ Vị trí để quét.
-- Bấm Kết nối đai, cấp quyền và bật Bluetooth nếu cần. Quét tối đa 12 giây, hiển thị các thiết bị BLE connectable, kể cả thiết bị chưa phát tên. Không phải danh sách Bluetooth Classic.
-- Ưu tiên thiết bị có tên `SmartStudy-BLE` hoặc quảng bá service UART bên dưới; vẫn cho người dùng chọn các thiết bị BLE khác. Thiết bị được phân biệt bằng phần cuối địa chỉ Bluetooth.
-- Sau khi chọn, dừng quét, kết nối GATT, tìm service/characteristics, bật notify tại TX và ghi CCCD. Chỉ chuyển sang sẵn sàng sau khi CCCD được ghi thành công. Không có service hoặc quyền tương ứng sẽ hiện lỗi.
-- Ngắt kết nối hoặc hủy quét bằng cùng nút. Có thể quét lại sau lỗi. Không kết nối tự động với thiết bị lạ chỉ vì có tên tương tự.
+- Bấm Kết nối đai, cấp quyền và bật Bluetooth nếu cần. Quét tối đa 12 giây và **chỉ nhận/hiển thị thiết bị `SmartStudy-BLE`** (lọc theo tên chính xác `SmartStudy-BLE` hoặc quảng bá Service UUID `6e400001-b5a3-f393-e0a9-e50e24dcca9e`), bỏ qua các thiết bị Bluetooth khác ở xung quanh.
+- Sau khi chọn, dừng quét, kết nối GATT, tìm service/characteristics, bật notify tại TX và ghi CCCD (`00002902-0000-1000-8000-00805f9b34fb`). Chỉ chuyển sang sẵn sàng sau khi CCCD được ghi thành công.
+- Khi đã kết nối, `BleForegroundService` (`foregroundServiceType="connectedDevice"`) giữ phiên BLE sống khi ứng dụng ra nền hoặc tắt màn hình và hiện thông báo có nút Ngắt kết nối. Nếu app ra nền khi mới đang quét thì chỉ dừng quét để tiết kiệm pin.
 
-## Giao thức đã được người phụ trách firmware xác nhận
+## Giao thức BLE đã đồng bộ với firmware ESP32
 
-| Vai trò | UUID |
+| Tham số | Giá trị chính xác |
 | --- | --- |
-| Service | `6e400001-b5a3-f393-e0a9-e50e24dcca9e` |
-| RX: app gửi lệnh | `6e400002-b5a3-f393-e0a9-e50e24dcca9e` |
-| TX: app nhận notify | `6e400003-b5a3-f393-e0a9-e50e24dcca9e` |
+| Tên thiết bị | `SmartStudy-BLE` |
+| Service UUID | `6e400001-b5a3-f393-e0a9-e50e24dcca9e` |
+| RX UUID (App → ESP32: WRITE / WRITE_NR) | `6e400002-b5a3-f393-e0a9-e50e24dcca9e` |
+| TX UUID (ESP32 → App: NOTIFY / READ) | `6e400003-b5a3-f393-e0a9-e50e24dcca9e` |
+| CCCD Descriptor | `00002902-0000-1000-8000-00805f9b34fb` |
+| Tốc độ gửi | ~10 gói/giây (100 ms), bắt đầu sau khi kết nối 600 ms |
 
-Các gói notify chứa byte UTF-8. `BleLineDecoder` giữ byte đến LF (`0A`), hỗ trợ ký tự UTF-8 bị chia giữa hai gói và nhiều dòng trong cùng gói. Hỗ trợ CRLF; không coi hai ký tự `\\n` là LF. Dòng quá 8192 byte hoặc sai UTF-8 bị bỏ; bộ đệm được xóa khi đổi kết nối.
+### Lệnh App → ESP32 (ghi vào RX)
 
-Ví dụ định dạng, không phải dữ liệu đo thực tế:
+| Lệnh | Chức năng |
+| --- | --- |
+| `c\n` (`63 0A`) | Lấy chuẩn mốc 0° tại tư thế đang ngồi (ESP32 bíp 1 tiếng và gửi `[AUTO-CALIB SUCCESS] ...`) |
+| `r` (`72`) | Reset / xóa mốc chuẩn và tắt còi cảnh báo ngay |
+| `d` (`64`) | Bật/tắt log debug gia tốc thô `[XYZ g]` mỗi giây |
+
+### Định dạng dữ liệu ESP32 → App (nhận ở TX)
+
+Firmware chia chuỗi thành mảnh 20 byte UTF-8 và kết thúc mỗi dòng bằng `\n` (`0A`). `BleLineDecoder` giữ byte đến LF, xử lý ký tự UTF-8 bị chia giữa hai gói và nhiều dòng trong cùng gói.
 
 ```text
-Lung tren:  2.3° | Lung duoi:  1.1° | [AI:ngoi_thang,97%] | [CSV:2.3,1.1,0.5,-0.2,0.010,0.020,0.999,-0.010,0.015,0.998,0.025]
+Lung tren: 14.5° | Lung duoi:  5.2° | [AI:cui_truoc,98%] | [CSV:14.5,5.2,1.2,0.4,0.231,0.012,-0.045,0.088,0.005,-0.010,0.004]
 ```
 
-Dòng kết thúc bằng LF. CSV phải có đúng 11 trường: `pitch1,pitch2,roll1,roll2,d1.x,d1.y,d1.z,d2.x,d2.y,d2.z,motion`. Tất cả trường phải là số hữu hạn; góc trong ±180°, độ tin cậy AI trong 0–100%. App dùng CSV làm nguồn góc, không trích các số rời trong phần mô tả.
+- 11 giá trị CSV: `pitch1, pitch2, roll1, roll2, dx1, dy1, dz1, dx2, dy2, dz2, motion`.
+- App tự tính độ cong cột sống: `spineBend = pitch1 - pitch2`.
+- 5 nhãn AI cố định:
+  - `ngoi_thang` — Ngồi thẳng (Tốt, xanh lá, không cảnh báo)
+  - `cui_truoc` — Cúi người về phía trước (Xấu, đỏ, cảnh báo sau 4s; miễn trừ nếu cúi thẳng lưng)
+  - `nghieng_trai` — Nghiêng trái (Xấu, cam, cảnh báo sau 4s)
+  - `nghieng_phai` — Nghiêng phải (Xấu, cam, cảnh báo sau 4s)
+  - `nga_sau` — Ngả người về phía sau (Trung tính, xanh tím, không cảnh báo)
 
-Nhãn AI: `ngoi_thang`, `gu_nhe`, `gu_nang`, `nghieng_trai`, `nghieng_phai`. Nhãn lạ không được xem là ngồi thẳng. `[CHUYEN DONG: TAM DUNG]` chuyển sang trạng thái tạm dừng đánh giá, không hiển thị kết luận ngồi thẳng trong khi đang di chuyển. Cả hai góc vẫn được hiển thị để quan sát.
+### Chuỗi sự kiện/trạng thái đặc biệt
 
-Hiệu chuẩn gửi đúng hai byte `63 0A` (`c` + LF). App ưu tiên write có phản hồi nếu RX hỗ trợ, nếu không dùng write không phản hồi. UI phân biệt đang gửi, đã gửi, firmware xác nhận `[NHAN CALIB]`, và chưa được xác nhận sau 8 giây. Phản hồi GATT thành công chưa được coi là firmware đã thực hiện hiệu chuẩn. Chỉ bấm nút khi người đeo đã ngồi thẳng và giữ yên.
+- `[BLE OK]` (`MPU1=... | MPU2=...`): hiển thị trạng thái kết nối & cảm biến.
+- `[CALIB] Dang lay moc`: đang lấy chuẩn (`CALIBRATING`).
+- `[AUTO-CALIB SUCCESS]`: lấy chuẩn 0° thành công (`READY`).
+- `[CALIB ERROR]`: lấy chuẩn lỗi — nhắc kiểm tra dây cảm biến.
+- `[NHAN CALIB]`: thiết bị chưa lấy chuẩn — nhắc ngồi thẳng và bấm Hiệu chuẩn.
+- `[CHUYEN DONG: TAM DUNG]`: đang di chuyển/rung mạnh — tạm dừng đánh giá & đếm cảnh báo.
+- `[REMINDER]`: đã ít chuyển động 45 phút — hiện thông báo nhắc đứng dậy vươn vai.
+- `[LOI CAM BIEN]` hoặc `MPU1=`/`MPU2=` khác `OK`: lỗi cảm biến I2C — ẩn góc đo (`—`) và dừng cảnh báo.
+- `[XYZ g]`: log gia tốc thô khi bật chế độ debug (`d`).
 
-## Vòng đời và giới hạn
+### Ngưỡng đồng bộ logic UI với firmware (`PostureEvaluator`)
 
-- Các thao tác GATT thực hiện tuần tự; timeout kết nối/service/CCCD/write đóng GATT để có thể thử lại. Callback từ kết nối cũ bị bỏ bằng mã lượt kết nối.
-- Mất kết nối, tắt Bluetooth hoặc thu hồi quyền xóa mẫu đang hiển thị. Sau 5 giây không có mẫu hợp lệ, app hiện chưa có dữ liệu mới, không tiếp tục dùng góc cũ.
-- Đổi tab vẫn giữ BLE khi app ở phía trước; cấu hình Activity được tạo lại giữ client trong ViewModel. Khi app ra nền, ngắt BLE. Chưa có foreground service cho theo dõi nền.
-- Hình nhìn ngang chỉ thể hiện pitch lưng trên và giới hạn minh họa −30° đến +60°. Số góc thật không bị cắt; góc lưng dưới và kết quả trái/phải hiển thị riêng. Chưa mô phỏng khớp lưng hai đoạn hoặc góc roll bằng hoạt ảnh.
-- Hình người chuyển tiếp theo nhịp vẽ màn hình với thời gian đáp ứng 60ms, luôn hướng tới góc mới nhất thay vì xếp hàng hoạt ảnh. Số đo và AI giữ nguyên dữ liệu firmware. Khi có cờ chuyển động, chỉ tạm dừng đánh giá và đổi màu trung tính; hình vẫn nghiêng theo góc, không bật về thẳng. Hoạt ảnh tự dừng khi ổn định hoặc view không hiển thị. Chỉ cập nhật UI BLE sau dòng hoàn chỉnh; nhãn không đổi và dữ liệu thô đang ẩn không được ghi lại mỗi gói.
-- Mô phỏng độc lập với BLE, không ghi DB. Kết nối thật không dùng ngưỡng hoặc mốc của mô phỏng để sửa dữ liệu firmware.
-- Không lưu tư thế vào SQLite, không tự cập nhật `study_sessions` hoặc phát cảnh báo.
+- **Cúi thẳng lưng (miễn trừ):** `12° <= pitch1 <= 40°`, `pitch2 >= 6°`, `|pitch1 - pitch2| < 6°`, `|roll1| < 7.5°` → hiển thị *"Nghiêng cả thân (Lưng thẳng)"*, không tính lỗi.
+- **Ngả lưng ra sau:** `pitch1 <= -6°` và `|roll1| < 10°` → hiển thị *"Ngả người về phía sau"*, không tính lỗi.
+- **Sai tư thế:** ngoài 2 trường hợp trên và thỏa `pitch1 >= 12°`, hoặc (`pitch1 >= 8°` và `pitch1 - pitch2 >= 6°`), hoặc `|roll1| >= 10°`, hoặc AI báo `cui_truoc`/`nghieng_trai`/`nghieng_phai` với `confidence >= 70%`.
+- **Cảnh báo:** duy trì sai tư thế liên tục **4 giây (4000 ms)**. Khi bật tùy chọn **Rung & thông báo cảnh báo nền**, app rung nhẹ và gửi thông báo cao ưu tiên (cả khi chạy nền) lúc sai tư thế ≥ 4s hoặc khi nhận `[REMINDER]` 45 phút.
+- **Thời gian phiên & cân bằng ngang:** `SessionTimeTracker` đếm thời gian theo dõi, thời gian ngồi đúng/sai, % tư thế tốt, số lần cảnh báo, mốc nhắc vươn vai 45 phút và giờ hiệu chuẩn gần nhất (tự tạm dừng khi đang chuyển động hoặc lỗi cảm biến). `RollBalanceView` hiển thị thanh cân bằng Trái (`+`) ↔ Phải (`−`) với vùng an toàn `±10°`.
 
 ## Kiểm tra
 
 ```powershell
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --offline
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
-
-13 unit test mới kiểm tra mọi vị trí chia byte UTF-8, gói 20 byte, nhiều dòng, CRLF, reset kết nối, dòng quá dài, UTF-8 lỗi, thứ tự CSV, nhãn AI, cờ chuyển động và dữ liệu không hữu hạn/ngoài miền. Các test của phần lịch học vẫn được chạy cùng.
-
-6 test `PoseSmootherTest` kiểm tra chuyển tiếp giữa mẫu thưa, đổi hướng khi đang chuyển động, tính độc lập với tần số quét màn hình và xóa góc cũ khi mất dữ liệu. 2 test Android `PostureViewTest` so sánh kết quả vẽ để ngăn lỗi bật về thẳng khi tạm dừng đánh giá hoặc giữ góc cũ khi ngắt kết nối.
-
-Thử thiết bị thật: cấp quyền → quét → chọn đúng đai → chờ dữ liệu → nghiêng cảm biến và so sánh hai góc/AI → giữ yên rồi hiệu chuẩn → tắt nguồn đai và kiểm tra mẫu bị xóa → kết nối lại. Dùng “Xem dữ liệu nhận từ đai” để kiểm tra dòng firmware. Nếu thấy thiết bị khác nhưng không có SmartStudy-BLE, kiểm tra firmware đang phát quảng bá BLE và chưa nối với app khác; UUID dịch vụ không phải địa chỉ MAC để nhập trực tiếp.
-
-Tài liệu Android đã đối chiếu: [quyền Bluetooth](https://developer.android.com/develop/connectivity/bluetooth/bt-permissions), [truyền dữ liệu GATT](https://developer.android.com/develop/connectivity/bluetooth/ble/transfer-ble-data).

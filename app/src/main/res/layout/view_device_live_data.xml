@@ -1,14 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/device_live_data" style="@style/DeviceCard">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="18dp">
-        <TextView style="@style/DeviceHeading" android:text="@string/ble_live_source" />
-        <TextView android:id="@+id/device_sensor_angles" style="@style/DeviceBody"
-            android:text="@string/ble_sensor_angles_empty" android:textSize="18sp"
-            android:layout_marginTop="16dp" android:lineSpacingExtra="6dp" android:textColor="#191D3D" />
+        <TextView style="@style/DeviceHeading" android:text="@string/ble_live_data_title" />
         <TextView android:id="@+id/device_ai_result" style="@style/DeviceBody"
-            android:layout_marginTop="12dp" android:text="@string/ble_ai_empty" />
+            android:layout_marginTop="12dp" android:text="@string/ble_ai_empty"
+            android:textColor="#191D3D" android:textSize="15sp" android:textStyle="bold" />
+        <TextView android:id="@+id/device_sensor_angles" style="@style/DeviceBody"
+            android:text="@string/ble_sensor_angles_empty" android:textSize="14sp"
+            android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" />
+        <TextView android:id="@+id/device_mpu_status" style="@style/DeviceBody"
+            android:layout_marginTop="6dp" android:textSize="12sp" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/device_debug_toggle"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:minHeight="48dp"
+            android:text="@string/ble_debug_on" android:textAllCaps="false" android:textSize="13sp"
+            app:cornerRadius="12dp" />
+        <TextView android:id="@+id/device_debug_line" style="@style/DeviceBody"
+            android:layout_marginTop="8dp" android:textSize="12sp" android:fontFamily="monospace"
+            android:textColor="#475569" android:visibility="gone" android:textIsSelectable="true" />
         <com.google.android.material.button.MaterialButton android:id="@+id/device_raw_toggle"
             style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="48dp"

@@ -41,12 +41,6 @@
                     <include layout="@layout/view_device_posture"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="16dp" />
-
-                    <Switch
-                        android:id="@+id/switch1"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Switch" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -55,7 +49,10 @@
                     android:layout_weight="1"
                     android:layout_marginStart="16dp"
                     android:orientation="vertical">
-                    <include layout="@layout/view_device_live_data" />
+                    <include layout="@layout/view_device_session" />
+                    <include layout="@layout/view_device_live_data"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp" />
                     <include layout="@layout/view_device_demo"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="16dp" />

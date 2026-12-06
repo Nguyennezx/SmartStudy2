@@ -13,18 +13,21 @@ import android.bluetooth.BluetoothProfile;
 import android.bluetooth.BluetoothStatusCodes;
 import android.bluetooth.le.BluetoothLeScanner;
 import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanFilter;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelUuid;
+import android.os.SystemClock;
 
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LiveData;
@@ -32,27 +35,57 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.example.smartstudy.R;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.UUID;
 
 /** Foreground-only BLE UART client. All state and GATT operations run on the main thread. */
 @SuppressLint("MissingPermission") // Every entry point checks runtime permissions; callbacks catch revocation.
 public final class SmartStudyBleClient {
+    public static final String DEVICE_NAME = "SmartStudy-BLE";
     public static final UUID SERVICE = UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
     public static final UUID RX = UUID.fromString("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
     public static final UUID TX = UUID.fromString("6e400003-b5a3-f393-e0a9-e50e24dcca9e");
     private static final UUID CCC = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
-    private static final byte[] CALIBRATE = new byte[]{0x63, 0x0A};
+
+    private static final byte[] CMD_CALIBRATE = new byte[]{'c', '\n'};
+    private static final byte[] CMD_RESET = new byte[]{'r'};
+    private static final byte[] CMD_DEBUG = new byte[]{'d'};
+
     private static final long SCAN_TIMEOUT_MS = 12_000;
     private static final long GATT_TIMEOUT_MS = 15_000;
     private static final long SAMPLE_TIMEOUT_MS = 5_000;
+    private static final long CALIBRATION_TIMEOUT_MS = 10_000;
 
     public enum Phase { IDLE, SCANNING, CONNECTING, DISCOVERING, SUBSCRIBING, READY, DISCONNECTED, ERROR }
-    public enum Calibration { NONE, SENDING, SENT, ACKNOWLEDGED, UNCONFIRMED }
+
+    public enum Calibration {
+        NONE,
+        NEEDS_CALIB,
+        SENDING,
+        SENT,
+        CALIBRATING,
+        READY,
+        ERROR,
+        UNCONFIRMED
+    }
+
+    private enum CommandType { CALIBRATE, RESET, DEBUG }
+
+    private static final class PendingWrite {
+        final CommandType type;
+        final byte[] payload;
+        PendingWrite(CommandType type, byte[] payload) {
+            this.type = type;
+            this.payload = payload;
+        }
+    }
 
     public static final class NearbyDevice {
         public final String address, name;
@@ -66,46 +99,85 @@ public final class SmartStudyBleClient {
         }
     }
 
+    private static final String PREFS_NAME = "smartstudy_device_prefs";
+    private static final String KEY_PHONE_ALERT = "phone_alert_enabled";
+
     public static final class State {
         public final Phase phase;
-        public final String detail, rawLine;
+        public final String detail, rawLine, debugAccelLine, mpuStatus;
         public final List<NearbyDevice> devices;
         public final PostureSample sample;
+        public final PostureEvaluator.Result evaluation;
+        public final SessionTimeTracker.Snapshot session;
         public final Calibration calibration;
+        public final boolean sensorError;
+        public final boolean reminderActive;
+        public final int reminderCount;
+        public final boolean debugAccelEnabled;
+        public final boolean phoneAlertEnabled;
         public final long receivedLines;
 
-        State(Phase phase, String detail, String rawLine, List<NearbyDevice> devices,
-              PostureSample sample, Calibration calibration, long receivedLines) {
+        State(Phase phase, String detail, String rawLine, String debugAccelLine, String mpuStatus,
+              List<NearbyDevice> devices, PostureSample sample, PostureEvaluator.Result evaluation,
+              SessionTimeTracker.Snapshot session, Calibration calibration, boolean sensorError,
+              boolean reminderActive, int reminderCount, boolean debugAccelEnabled,
+              boolean phoneAlertEnabled, long receivedLines) {
             this.phase = phase;
             this.detail = detail;
             this.rawLine = rawLine;
+            this.debugAccelLine = debugAccelLine;
+            this.mpuStatus = mpuStatus;
             this.devices = Collections.unmodifiableList(devices);
             this.sample = sample;
+            this.evaluation = evaluation;
+            this.session = session;
             this.calibration = calibration;
+            this.sensorError = sensorError;
+            this.reminderActive = reminderActive;
+            this.reminderCount = reminderCount;
+            this.debugAccelEnabled = debugAccelEnabled;
+            this.phoneAlertEnabled = phoneAlertEnabled;
             this.receivedLines = receivedLines;
         }
 
         public boolean active() {
-            return phase == Phase.SCANNING || phase == Phase.CONNECTING || phase == Phase.DISCOVERING
+            return phase == Phase.SCANNING || connectedOrConnecting();
+        }
+
+        public boolean connectedOrConnecting() {
+            return phase == Phase.CONNECTING || phase == Phase.DISCOVERING
                     || phase == Phase.SUBSCRIBING || phase == Phase.READY;
         }
     }
 
     private final Context context;
     private final BluetoothAdapter adapter;
+    private final SharedPreferences prefs;
+    private final PostureAlertNotifier notifier;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<State> state = new MutableLiveData<>();
     private final Map<String, BluetoothDevice> found = new LinkedHashMap<>();
     private final Map<String, NearbyDevice> nearby = new LinkedHashMap<>();
     private final BleLineDecoder decoder = new BleLineDecoder();
+    private final PostureEvaluator evaluator = new PostureEvaluator();
+    private final SessionTimeTracker sessionTracker = new SessionTimeTracker();
+    private final Queue<PendingWrite> writeQueue = new ArrayDeque<>();
     private BluetoothLeScanner scanner;
     private ScanCallback scanCallback;
     private BluetoothGatt gatt;
     private BluetoothGattCharacteristic rx;
+    private PendingWrite inFlightWrite;
     private Phase phase = Phase.IDLE;
     private Calibration calibration = Calibration.NONE;
-    private String detail = "", rawLine = "";
+    private String detail = "", rawLine = "", debugAccelLine = "", mpuStatus = "";
     private PostureSample sample;
+    private PostureEvaluator.Result evaluation = PostureEvaluator.Result.empty();
+    private SessionTimeTracker.Snapshot session = SessionTimeTracker.Snapshot.empty();
+    private boolean sensorError;
+    private boolean reminderActive;
+    private int reminderCount;
+    private boolean debugAccelEnabled;
+    private boolean phoneAlertEnabled;
     private long receivedLines;
     private int generation;
     private boolean closed;
@@ -122,14 +194,17 @@ public final class SmartStudyBleClient {
     private final Runnable operationTimeout = () -> fail(R.string.ble_timeout);
     private final Runnable sampleTimeout = this::onSampleTimeout;
     private void onSampleTimeout() {
-        if (phase == Phase.READY) {
+        if (phase == Phase.READY && !sensorError) {
             sample = null;
+            evaluation = evaluator.evaluate(null, false, SystemClock.elapsedRealtime());
+            session = sessionTracker.onPauseOrError();
+            notifier.cancelPostureAlert();
             detail = context.getString(R.string.ble_stale);
             publish();
         }
     }
     private final Runnable calibrationTimeout = () -> {
-        if (calibration == Calibration.SENT) {
+        if (calibration == Calibration.SENT || calibration == Calibration.CALIBRATING) {
             calibration = Calibration.UNCONFIRMED;
             publish();
         }
@@ -145,6 +220,9 @@ public final class SmartStudyBleClient {
 
     public SmartStudyBleClient(Context context) {
         this.context = context.getApplicationContext();
+        this.prefs = this.context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.phoneAlertEnabled = prefs.getBoolean(KEY_PHONE_ALERT, true);
+        this.notifier = new PostureAlertNotifier(this.context);
         BluetoothManager manager = this.context.getSystemService(BluetoothManager.class);
         adapter = manager == null ? null : manager.getAdapter();
         ContextCompat.registerReceiver(this.context, bluetoothReceiver,
@@ -156,7 +234,7 @@ public final class SmartStudyBleClient {
 
     public boolean supported() {
         return adapter != null && context.getPackageManager()
-                .hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE);
+                .hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE); 
     }
 
     public boolean bluetoothEnabled() {
@@ -169,6 +247,11 @@ public final class SmartStudyBleClient {
         LocationManager manager = context.getSystemService(LocationManager.class);
         return manager != null && (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
                 || manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER));
+    }
+
+    static boolean matchesSmartStudyDevice(String rawName, List<UUID> serviceUuids) {
+        if (rawName != null && DEVICE_NAME.equalsIgnoreCase(rawName.trim())) return true;
+        return serviceUuids != null && serviceUuids.contains(SERVICE);
     }
 
     public void startScan() {
@@ -191,21 +274,30 @@ public final class SmartStudyBleClient {
                     try {
                         if (!result.isConnectable()) return;
                         String address = result.getDevice().getAddress();
-                        String name = result.getScanRecord() == null ? null : result.getScanRecord().getDeviceName();
-                        if (name == null) name = result.getDevice().getName();
-                        if (name == null || name.trim().isEmpty()) name = context.getString(R.string.ble_unknown_name);
-                        boolean smartStudy = "SmartStudy-BLE".equalsIgnoreCase(name.trim())
-                                || (result.getScanRecord() != null && result.getScanRecord().getServiceUuids() != null
-                                && result.getScanRecord().getServiceUuids().contains(new ParcelUuid(SERVICE)));
-                        if (found.size() >= 40 && !found.containsKey(address)) {
-                            if (!smartStudy) return;
-                            String oldest = found.keySet().iterator().next();
-                            found.remove(oldest);
-                            nearby.remove(oldest);
+                        String rawName = result.getScanRecord() == null ? null : result.getScanRecord().getDeviceName();
+                        if (rawName == null) rawName = result.getDevice().getName();
+                        List<UUID> advertisedUuids = null;
+                        if (result.getScanRecord() != null && result.getScanRecord().getServiceUuids() != null) {
+                            advertisedUuids = new ArrayList<>();
+                            for (ParcelUuid parcelUuid : result.getScanRecord().getServiceUuids()) {
+                                if (parcelUuid != null && parcelUuid.getUuid() != null) {
+                                    advertisedUuids.add(parcelUuid.getUuid());
+                                }
+                            }
                         }
+                        if (!matchesSmartStudyDevice(rawName, advertisedUuids)) return;
+
+                        String displayName = (rawName == null || rawName.trim().isEmpty())
+                                ? DEVICE_NAME : rawName.trim();
+                        boolean isNew = !found.containsKey(address);
                         found.put(address, result.getDevice());
-                        nearby.put(address, new NearbyDevice(address, name, result.getRssi(), smartStudy));
-                        publishThrottled();
+                        nearby.put(address, new NearbyDevice(address, displayName, result.getRssi(), true));
+                        if (isNew) {
+                            detail = context.getString(R.string.ble_choose_device);
+                            publish();
+                        } else {
+                            publishThrottled();
+                        }
                     } catch (SecurityException ignored) { fail(R.string.ble_permission_required); }
                 });
             }
@@ -219,8 +311,11 @@ public final class SmartStudyBleClient {
         try {
             scanner = adapter.getBluetoothLeScanner();
             if (scanner == null) { fail(R.string.ble_bluetooth_off); return; }
-            // Let the user choose any connectable BLE device; validate its GATT service after connecting.
-            scanner.startScan(null, new ScanSettings.Builder()
+            // Restrict BLE scan strictly to SmartStudy-BLE (by advertised Nordic UART service UUID or exact name).
+            List<ScanFilter> filters = Arrays.asList(
+                    new ScanFilter.Builder().setServiceUuid(new ParcelUuid(SERVICE)).build(),
+                    new ScanFilter.Builder().setDeviceName(DEVICE_NAME).build());
+            scanner.startScan(filters, new ScanSettings.Builder()
                     .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCallback);
             handler.postDelayed(scanTimeout, SCAN_TIMEOUT_MS);
         } catch (SecurityException ignored) { fail(R.string.ble_permission_required); }
@@ -342,12 +437,17 @@ public final class SmartStudyBleClient {
                 dispatch(source, () -> {
                     if (!RX.equals(characteristic.getUuid()) || phase != Phase.READY) return;
                     handler.removeCallbacks(operationTimeout);
+                    PendingWrite finished = inFlightWrite;
+                    inFlightWrite = null;
                     if (status != BluetoothGatt.GATT_SUCCESS) { fail(R.string.ble_write_failed); return; }
-                    if (calibration == Calibration.SENDING) {
+                    if (finished != null && finished.type == CommandType.CALIBRATE
+                            && calibration == Calibration.SENDING) {
                         calibration = Calibration.SENT;
-                        handler.postDelayed(calibrationTimeout, 8_000);
-                        publish();
+                        handler.removeCallbacks(calibrationTimeout);
+                        handler.postDelayed(calibrationTimeout, CALIBRATION_TIMEOUT_MS);
                     }
+                    drainWriteQueue();
+                    publish();
                 });
             }
         };
@@ -357,50 +457,219 @@ public final class SmartStudyBleClient {
         if (phase != Phase.READY && phase != Phase.SUBSCRIBING) return;
         List<String> lines = decoder.append(value);
         if (lines.isEmpty()) return;
+        boolean urgentPublish = false;
+        boolean wasAlertActive = evaluation.alertActive;
+        long nowMs = SystemClock.elapsedRealtime();
+        long wallMs = System.currentTimeMillis();
+
         for (String line : lines) {
             rawLine = line;
             receivedLines++;
-            boolean ack = line.contains("[NHAN CALIB]");
-            if (ack) {
-                calibration = Calibration.ACKNOWLEDGED;
-                handler.removeCallbacks(calibrationTimeout);
+            FirmwareLineParser parsed = FirmwareLineParser.parse(line);
+
+            if (parsed.hasMpuStatus()) {
+                mpuStatus = parsed.formatMpuSummary();
             }
-            PostureSample parsed = PostureSample.parse(line);
-            if (parsed != null) {
-                sample = parsed;
+
+            if (parsed.sensorError) {
+                sensorError = true;
+                sample = null;
+                evaluation = evaluator.evaluate(null, true, nowMs);
+                session = sessionTracker.onPauseOrError();
+                notifier.cancelPostureAlert();
+                handler.removeCallbacks(sampleTimeout);
+                detail = parsed.hasMpuStatus()
+                        ? context.getString(R.string.ble_sensor_error_detail, mpuStatus)
+                        : context.getString(R.string.ble_sensor_error);
+                urgentPublish = true;
+                continue;
+            }
+
+            if (parsed.bleOk) {
+                sensorError = false;
+                detail = parsed.hasMpuStatus()
+                        ? context.getString(R.string.ble_ok_status, mpuStatus)
+                        : context.getString(R.string.ble_receiving);
+                urgentPublish = true;
+            }
+
+            if (parsed.calibrating) {
+                calibration = Calibration.CALIBRATING;
+                handler.removeCallbacks(calibrationTimeout);
+                handler.postDelayed(calibrationTimeout, CALIBRATION_TIMEOUT_MS);
+                urgentPublish = true;
+            }
+            if (parsed.calibSuccess) {
+                calibration = Calibration.READY;
+                session = sessionTracker.onCalibrated(wallMs);
+                handler.removeCallbacks(calibrationTimeout);
+                urgentPublish = true;
+            }
+            if (parsed.calibError) {
+                calibration = Calibration.ERROR;
+                handler.removeCallbacks(calibrationTimeout);
+                urgentPublish = true;
+            }
+            if (parsed.reminder) {
+                reminderActive = true;
+                reminderCount++;
+                session = sessionTracker.onReminder(wallMs);
+                if (phoneAlertEnabled) notifier.notifyStretchReminder();
+                urgentPublish = true;
+            }
+            if (parsed.debugAccel) {
+                debugAccelLine = line;
+                debugAccelEnabled = true;
+            }
+            if (parsed.needsCalib && calibration != Calibration.SENDING
+                    && calibration != Calibration.SENT
+                    && calibration != Calibration.CALIBRATING) {
+                if (calibration != Calibration.NEEDS_CALIB) urgentPublish = true;
+                calibration = Calibration.NEEDS_CALIB;
+            }
+
+            if (parsed.sample != null) {
+                sensorError = false;
+                sample = parsed.sample;
+                if (!parsed.needsCalib && (calibration == Calibration.NONE
+                        || calibration == Calibration.NEEDS_CALIB
+                        || calibration == Calibration.UNCONFIRMED)) {
+                    calibration = Calibration.READY;
+                    urgentPublish = true;
+                }
+                evaluation = evaluator.evaluate(sample, false, nowMs);
+                session = sessionTracker.onSample(evaluation, nowMs);
                 detail = context.getString(R.string.ble_receiving);
                 handler.removeCallbacks(sampleTimeout);
                 handler.postDelayed(sampleTimeout, SAMPLE_TIMEOUT_MS);
-            } else if (!ack || line.contains("[CSV:")) {
+            } else if (parsed.motionPaused) {
+                evaluator.reset();
+                if (sample != null) {
+                    evaluation = new PostureEvaluator.Result(
+                            PostureEvaluator.Category.MOVING, false, false, 0L);
+                }
+                session = sessionTracker.onSample(evaluation, nowMs);
+            } else if (!parsed.recognized() || line.contains("[CSV:")) {
+                // Unknown corrupt frame or malformed CSV must not be displayed as a valid sample.
                 sample = null;
+                evaluation = evaluator.evaluate(null, false, nowMs);
+                session = sessionTracker.onPauseOrError();
                 detail = context.getString(R.string.ble_invalid_sample);
+                urgentPublish = true;
             }
         }
-        publishThrottled();
+
+        if (!wasAlertActive && evaluation.alertActive) {
+            if (phoneAlertEnabled) notifier.notifyBadPosture(evaluation.category);
+        } else if (wasAlertActive && !evaluation.alertActive) {
+            notifier.cancelPostureAlert();
+        }
+
+        if (urgentPublish || evaluation.alertActive != wasAlertActive) {
+            handler.removeCallbacks(publishReading);
+            publishPending = false;
+            publish();
+        } else {
+            publishThrottled();
+        }
     }
 
-    /** Exactly the firmware's command; no local fake calibration for real readings. */
+    /** Sends 'c\n' to calibrate 0° baseline at current upright posture. */
     public void calibrate() {
         if (closed || phase != Phase.READY || rx == null || gatt == null
-                || calibration == Calibration.SENDING || calibration == Calibration.SENT) return;
+                || calibration == Calibration.SENDING
+                || calibration == Calibration.SENT
+                || calibration == Calibration.CALIBRATING) return;
+        calibration = Calibration.SENDING;
+        enqueueWrite(new PendingWrite(CommandType.CALIBRATE, CMD_CALIBRATE));
+        publish();
+    }
+
+    /** Sends 'r' to reset/clear baseline calibration and silence buzzer alert immediately. */
+    public void resetCalibrationAndAlert() {
+        if (closed || phase != Phase.READY || rx == null || gatt == null) return;
+        handler.removeCallbacks(calibrationTimeout);
+        evaluator.reset();
+        session = sessionTracker.onCalibrationCleared();
+        notifier.cancelPostureAlert();
+        if (sample != null && !sensorError) {
+            evaluation = new PostureEvaluator.Result(evaluation.category, evaluation.badPosture, false, 0L);
+        }
+        calibration = Calibration.NEEDS_CALIB;
+        enqueueWrite(new PendingWrite(CommandType.RESET, CMD_RESET));
+        publish();
+    }
+
+    /** Resets live session counters (tracked/good/bad time & alert count) without disconnecting. */
+    public void resetSessionStats() {
+        if (closed) return;
+        session = sessionTracker.resetSession();
+        publish();
+    }
+
+    /** Toggles phone vibration & high-priority alerts for 4s bad posture and 45-min reminders. */
+    public void setPhoneAlertEnabled(boolean enabled) {
+        if (closed || phoneAlertEnabled == enabled) return;
+        phoneAlertEnabled = enabled;
+        prefs.edit().putBoolean(KEY_PHONE_ALERT, enabled).apply();
+        if (!enabled) notifier.cancelPostureAlert();
+        publish();
+    }
+
+    /** Sends 'd' to toggle raw 1 Hz accelerometer debug logs ([XYZ g]). */
+    public void toggleDebugAccel() {
+        if (closed || phase != Phase.READY || rx == null || gatt == null) return;
+        debugAccelEnabled = !debugAccelEnabled;
+        if (!debugAccelEnabled) debugAccelLine = "";
+        enqueueWrite(new PendingWrite(CommandType.DEBUG, CMD_DEBUG));
+        publish();
+    }
+
+    public void dismissReminder() {
+        if (!reminderActive) return;
+        reminderActive = false;
+        publish();
+    }
+
+    private void enqueueWrite(PendingWrite write) {
+        if (!BlePermissions.granted(context)) { fail(R.string.ble_permission_required); return; }
+        if (writeQueue.size() >= 4) writeQueue.poll();
+        writeQueue.offer(write);
+        if (inFlightWrite == null) drainWriteQueue();
+    }
+
+    private void drainWriteQueue() {
+        if (closed || phase != Phase.READY || rx == null || gatt == null || inFlightWrite != null) return;
+        PendingWrite next = writeQueue.poll();
+        if (next == null) return;
         if (!BlePermissions.granted(context)) { fail(R.string.ble_permission_required); return; }
         int writeType = (rx.getProperties() & BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
-                ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+                ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
         try {
             boolean accepted;
             if (Build.VERSION.SDK_INT >= 33) {
-                accepted = gatt.writeCharacteristic(rx, CALIBRATE.clone(), writeType) == BluetoothStatusCodes.SUCCESS;
+                accepted = gatt.writeCharacteristic(rx, next.payload.clone(), writeType)
+                        == BluetoothStatusCodes.SUCCESS;
             } else {
                 rx.setWriteType(writeType);
-                rx.setValue(CALIBRATE.clone());
+                rx.setValue(next.payload.clone());
                 accepted = gatt.writeCharacteristic(rx);
             }
             if (!accepted) { fail(R.string.ble_write_failed); return; }
-            calibration = Calibration.SENDING;
+            inFlightWrite = next;
             armOperationTimeout();
-            publish();
         } catch (SecurityException ignored) { fail(R.string.ble_permission_required); }
         catch (IllegalStateException | IllegalArgumentException ignored) { fail(R.string.ble_write_failed); }
+    }
+
+    /** Stops only active scanning (keeps an established GATT connection alive in background). */
+    public void stopScanIfScanning() {
+        if (phase != Phase.SCANNING) return;
+        stopScan();
+        phase = Phase.IDLE;
+        detail = context.getString(nearby.isEmpty() ? R.string.device_not_connected : R.string.ble_choose_device);
+        publish();
     }
 
     public void disconnect(int message) {
@@ -441,6 +710,8 @@ public final class SmartStudyBleClient {
         handler.removeCallbacks(calibrationTimeout);
         handler.removeCallbacks(publishReading);
         publishPending = false;
+        writeQueue.clear();
+        inFlightWrite = null;
         BluetoothGatt previous = gatt;
         gatt = null;
         rx = null;
@@ -449,8 +720,17 @@ public final class SmartStudyBleClient {
             try { previous.close(); } catch (SecurityException ignored) { }
         }
         decoder.reset();
+        evaluator.reset();
+        session = sessionTracker.resetAll();
+        notifier.cancelAll();
         sample = null;
+        evaluation = PostureEvaluator.Result.empty();
+        sensorError = false;
+        reminderActive = false;
+        debugAccelEnabled = false;
         rawLine = "";
+        debugAccelLine = "";
+        mpuStatus = "";
         receivedLines = 0;
         calibration = Calibration.NONE;
     }
@@ -466,13 +746,19 @@ public final class SmartStudyBleClient {
         if (!closed) {
             List<NearbyDevice> devices = new ArrayList<>(nearby.values());
             devices.sort((first, second) -> Boolean.compare(second.smartStudy, first.smartStudy));
-            state.setValue(new State(phase, detail, rawLine, devices, sample, calibration, receivedLines));
+            State snapshot = new State(
+                    phase, detail, rawLine, debugAccelLine, mpuStatus, devices, sample,
+                    evaluation, session, calibration, sensorError, reminderActive, reminderCount,
+                    debugAccelEnabled, phoneAlertEnabled, receivedLines);
+            state.setValue(snapshot);
+            BleForegroundService.sync(context, snapshot);
         }
     }
 
     public void close() {
         if (closed) return;
         releaseConnection();
+        BleForegroundService.stop(context);
         closed = true;
         context.unregisterReceiver(bluetoothReceiver);
     }

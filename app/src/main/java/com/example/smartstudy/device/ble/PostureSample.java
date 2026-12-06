@@ -4,22 +4,49 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Firmware protocol: pitch1,pitch2,roll1,roll2,accel1 xyz,accel2 xyz,motion. */
+/**
+ * Firmware CSV protocol:
+ * pitch1, pitch2, roll1, roll2, dx1, dy1, dz1, dx2, dy2, dz2, motion.
+ */
 public final class PostureSample {
     private static final Pattern CSV = Pattern.compile("\\[CSV:([^\\]]+)\\]");
-    private static final Pattern AI = Pattern.compile("\\[AI:([a-z_]+),\\s*(\\d+(?:\\.\\d+)?)%\\]");
-    public final float upperPitch, lowerPitch, upperRoll, lowerRoll, confidence;
+    private static final Pattern AI = Pattern.compile("\\[AI:([a-zA-Z_]+),\\s*(\\d+(?:\\.\\d+)?)%\\]");
+
+    public static final String LABEL_UPRIGHT = "ngoi_thang";
+    public static final String LABEL_FORWARD = "cui_truoc";
+    public static final String LABEL_LEFT = "nghieng_trai";
+    public static final String LABEL_RIGHT = "nghieng_phai";
+    public static final String LABEL_RECLINE = "nga_sau";
+
+    public final float upperPitch;
+    public final float lowerPitch;
+    public final float upperRoll;
+    public final float lowerRoll;
+    public final float dx1, dy1, dz1;
+    public final float dx2, dy2, dz2;
+    public final float motion;
+    public final float confidence;
     public final String label;
     public final boolean moving;
+    public final boolean needsCalibration;
 
-    private PostureSample(float[] values, String label, float confidence, boolean moving) {
-        upperPitch = values[0];
-        lowerPitch = values[1];
-        upperRoll = values[2];
-        lowerRoll = values[3];
+    private PostureSample(float[] values, String label, float confidence,
+                          boolean moving, boolean needsCalibration) {
+        this.upperPitch = values[0];
+        this.lowerPitch = values[1];
+        this.upperRoll = values[2];
+        this.lowerRoll = values[3];
+        this.dx1 = values[4];
+        this.dy1 = values[5];
+        this.dz1 = values[6];
+        this.dx2 = values[7];
+        this.dy2 = values[8];
+        this.dz2 = values[9];
+        this.motion = values[10];
         this.label = label;
         this.confidence = confidence;
         this.moving = moving;
+        this.needsCalibration = needsCalibration;
     }
 
     public static PostureSample parse(String line) {
@@ -35,21 +62,43 @@ public final class PostureSample {
                 values[i] = Float.parseFloat(fields[i].trim());
                 if (!Float.isFinite(values[i])) return null;
             }
-            // Reject corrupt orientation data; accelerometer units stay firmware-owned.
-            for (int i = 0; i < 4; i++) if (Math.abs(values[i]) > 180) return null;
+            // Reject corrupt orientation data; accelerometer offsets and motion stay firmware-owned.
+            for (int i = 0; i < 4; i++) {
+                if (Math.abs(values[i]) > 180f) return null;
+            }
             float confidence = Float.parseFloat(ai.group(2));
-            if (!Float.isFinite(confidence) || confidence < 0 || confidence > 100) return null;
-            return new PostureSample(values, ai.group(1).toLowerCase(Locale.ROOT), confidence,
-                    line.contains("[CHUYEN DONG: TAM DUNG]"));
+            if (!Float.isFinite(confidence) || confidence < 0f || confidence > 100f) return null;
+            return new PostureSample(
+                    values,
+                    ai.group(1).toLowerCase(Locale.ROOT),
+                    confidence,
+                    line.contains("[CHUYEN DONG: TAM DUNG]"),
+                    line.contains("[NHAN CALIB]"));
         } catch (NumberFormatException ignored) {
             return null;
         }
     }
 
-    public boolean knownLabel() {
-        return label.equals("ngoi_thang") || label.equals("gu_nhe") || label.equals("gu_nang")
-                || label.equals("nghieng_trai") || label.equals("nghieng_phai");
+    /** Spine curvature computed on the app per firmware spec: pitch1 - pitch2. */
+    public float spineBend() {
+        return upperPitch - lowerPitch;
     }
 
-    public boolean upright() { return label.equals("ngoi_thang"); }
+    public boolean knownLabel() {
+        return LABEL_UPRIGHT.equals(label)
+                || LABEL_FORWARD.equals(label)
+                || LABEL_LEFT.equals(label)
+                || LABEL_RIGHT.equals(label)
+                || LABEL_RECLINE.equals(label);
+    }
+
+    public boolean isBadAiLabel() {
+        return LABEL_FORWARD.equals(label)
+                || LABEL_LEFT.equals(label)
+                || LABEL_RIGHT.equals(label);
+    }
+
+    public boolean upright() {
+        return LABEL_UPRIGHT.equals(label);
+    }
 }

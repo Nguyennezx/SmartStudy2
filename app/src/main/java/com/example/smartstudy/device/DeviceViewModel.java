@@ -6,7 +6,7 @@ import android.os.Bundle;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.AndroidViewModel;
-import com.example.smartstudy.R;
+import com.example.smartstudy.device.ble.BleSession;
 import com.example.smartstudy.device.ble.SmartStudyBleClient;
 
 public class DeviceViewModel extends AndroidViewModel {
@@ -14,7 +14,7 @@ public class DeviceViewModel extends AndroidViewModel {
 
     public DeviceViewModel(Application application) {
         super(application);
-        ble = new SmartStudyBleClient(application);
+        ble = BleSession.get(application);
     }
 
     public SmartStudyBleClient getBle() { return ble; }
@@ -29,11 +29,10 @@ public class DeviceViewModel extends AndroidViewModel {
         ble.connect(address);
     }
 
-    public void stopBleInBackground() {
-        if (ble.getState().getValue().active()) ble.disconnect(R.string.ble_background_stopped);
+    /** Stops scanning if user leaves the app while still searching; active BLE stays connected via service. */
+    public void stopScanInBackground() {
+        ble.stopScanIfScanning();
     }
-
-    @Override protected void onCleared() { ble.close(); }
     /** UI-only preview state. Never writes simulated samples to the database. */
     public static final class PreviewState {
         public final int angle, baseline, threshold, delaySeconds;
@@ -53,7 +52,7 @@ public class DeviceViewModel extends AndroidViewModel {
     }
 
     private final MutableLiveData<PreviewState> state = new MutableLiveData<>(
-            new PreviewState(8, 0, 15, 5, false));
+            new PreviewState(8, 0, 12, 4, false));
     private boolean initialized;
 
     public LiveData<PreviewState> getState() { return state; }
@@ -100,7 +99,7 @@ public class DeviceViewModel extends AndroidViewModel {
         initialized = true;
         if (saved == null) return;
         update(saved.getInt("device.angle", 8), saved.getInt("device.baseline", 0),
-                saved.getInt("device.threshold", 15), saved.getInt("device.delay", 5),
+                saved.getInt("device.threshold", 12), saved.getInt("device.delay", 4),
                 saved.getBoolean("device.enabled", false));
     }
 
