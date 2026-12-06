@@ -39,7 +39,7 @@
             android:contentDescription="@string/import_connection"
             android:padding="14dp"
             android:src="@android:drawable/ic_menu_preferences"
-            android:tint="@color/header_avatar_foreground" />
+            app:tint="@color/header_avatar_foreground" />
     </LinearLayout>
 
     <ScrollView

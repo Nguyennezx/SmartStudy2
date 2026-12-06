@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="occurrence_title">Chỉnh riêng buổi học</string>
+    <string name="occurrence_original">Ngày gốc %1$s · %2$s</string>
+    <string name="occurrence_date_label">Ngày học mới</string>
+    <string name="occurrence_start_label">Giờ bắt đầu</string>
+    <string name="occurrence_end_label">Giờ kết thúc</string>
+    <string name="occurrence_room_label">Phòng học</string>
+    <string name="occurrence_save">Lưu thay đổi buổi này</string>
+    <string name="occurrence_cancel">Hủy buổi học</string>
+    <string name="occurrence_restore">Khôi phục lịch gốc</string>
+    <string name="occurrence_cancel_confirm">Chỉ buổi này sẽ được hủy và ngừng nhắc.</string>
+    <string name="occurrence_restore_confirm">Buổi này sẽ trở về ngày, giờ và phòng của lịch lặp.</string>
+    <string name="occurrence_cancelled">Buổi này đã hủy</string>
+    <string name="occurrence_invalid_time">Giờ kết thúc phải sau giờ bắt đầu.</string>
+    <string name="occurrence_manage">Buổi đã đổi hoặc hủy</string>
+    <string name="calendar_series_actions">Lịch lặp</string>
+    <string name="calendar_series_manage">Tùy chọn</string>
+    <string name="occurrence_moved">%1$s → %2$s</string>
+    <string name="occurrence_cancelled_row">%1$s · Đã hủy</string>
+    <string name="schedule_use_new_subject">Dùng môn này</string>
+    <string name="schedule_subject_pending">Môn mới sẽ được lưu cùng lịch.</string>
+</resources>

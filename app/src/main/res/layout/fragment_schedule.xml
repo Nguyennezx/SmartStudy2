@@ -53,7 +53,78 @@
 
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="8dp"
+        android:background="@drawable/bg_calendar_outline">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:id="@+id/schedule_section_lessons"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="@drawable/bg_calendar_segment"
+            android:clickable="true"
+            android:focusable="true"
+            android:textSize="15sp"
+            android:textColor="@color/PeriwinkleBlue"
+            android:text="@string/nav_schedule" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:id="@+id/schedule_section_exams"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="@drawable/bg_calendar_segment"
+            android:clickable="true"
+            android:focusable="true"
+            android:textSize="15sp"
+            android:textColor="@color/PeriwinkleBlue"
+            android:text="@string/exam_tab" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/reminder_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:layout_marginHorizontal="16dp"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:background="@drawable/bg_calendar_outline"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/reminder_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/header_icon"
+            android:textSize="14sp"
+            android:accessibilityLiveRegion="polite" />
+
+        <TextView
+            android:id="@+id/reminder_action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:textColor="@color/PeriwinkleBlue"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
     <ScrollView
+        android:id="@+id/schedule_calendar_content"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -66,38 +137,6 @@
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
             android:paddingBottom="24dp">
-
-            <LinearLayout
-                android:id="@+id/reminder_banner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:orientation="vertical"
-                android:padding="12dp"
-                android:background="@drawable/bg_calendar_outline"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/reminder_status"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/header_icon"
-                    android:textSize="14sp"
-                    android:accessibilityLiveRegion="polite" />
-
-                <TextView
-                    android:id="@+id/reminder_action"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:gravity="center_vertical"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:textColor="@color/PeriwinkleBlue"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -371,5 +410,12 @@
         </LinearLayout>
 
     </ScrollView>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:id="@+id/exam_container"
+        android:layout_weight="1"
+        android:visibility="gone" />
 
 </LinearLayout>

@@ -49,9 +49,12 @@ public final class HomeDAO {
             try (Cursor c = db.rawQuery("SELECT id,teacher_name FROM subjects WHERE is_archived=0", null)) {
                 while (c.moveToNext()) teachers.put(c.getLong(0), c.getString(1));
             }
+            List<com.example.smartstudy.exam.data.Exam> exams = com.example.smartstudy.exam.data.ExamRules.filter(
+                    new com.example.smartstudy.exam.data.ExamDAO(helper).getAll(),
+                    com.example.smartstudy.exam.data.ExamRules.UPCOMING, now.toEpochMilli());
             HomeSnapshot result = new HomeSnapshot(day, zone, ScheduleCalendar.onDate(
                     ScheduleCalendar.buildWeek(day, zone, calendar.schedules, calendar.exceptions), day),
-                    tasks, teachers, seconds);
+                    tasks, teachers, seconds, exams.isEmpty() ? null : exams.get(0));
             db.setTransactionSuccessful();
             return result;
         } finally { db.endTransaction(); }

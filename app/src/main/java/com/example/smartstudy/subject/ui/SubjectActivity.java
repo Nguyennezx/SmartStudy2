@@ -33,7 +33,7 @@ import java.util.concurrent.Executors;
 public class SubjectActivity extends AppCompatActivity {
     public static final String EXTRA_CREATE_NAME = "create_subject_name";
     public static final String EXTRA_CREATE_TEACHER = "create_subject_teacher";
-    public static final String EXTRA_CREATED_ID = "created_subject_id";
+    public static final String EXTRA_SUBJECT_DRAFT = "subject_draft";
     // Chung một hàng đợi: khi xoay màn hình, lần đọc mới chờ lần ghi cũ hoàn tất.
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
     private SubjectDAO dao;
@@ -330,11 +330,15 @@ public class SubjectActivity extends AppCompatActivity {
                 colors.setSelection(i);
         }
 
+        boolean returnDraft = subject == null && getIntent().hasExtra(EXTRA_CREATE_NAME);
         formDialog = new AlertDialog.Builder(this)
                 .setTitle(subject == null ? R.string.subject_add : R.string.subject_edit)
                 .setView(form).setNegativeButton(R.string.subject_cancel, null)
-                .setPositiveButton(R.string.subject_save, null).create();
+                .setPositiveButton(returnDraft ? R.string.schedule_use_new_subject : R.string.subject_save, null).create();
         AlertDialog dialog = formDialog;
+        if (returnDraft) dialog.setOnDismissListener(ignored -> {
+            if (!isChangingConfigurations()) finish();
+        });
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String subjectName = name.getText().toString().trim();
             if (subjectName.isEmpty()) {
@@ -349,29 +353,32 @@ public class SubjectActivity extends AppCompatActivity {
             final String selectedColor = color;
             long chosenSemester = ((SemesterChoice) semesterSpinner.getSelectedItem()).id;
             Long semesterId = chosenSemester == 0 ? null : chosenSemester;
+            if (returnDraft) {
+                Bundle subjectDraft = new Bundle();
+                subjectDraft.putString("name", subjectName);
+                subjectDraft.putString("teacher", teacherName);
+                subjectDraft.putString("color", selectedColor);
+                subjectDraft.putLong("semester", chosenSemester);
+                setResult(RESULT_OK, new Intent().putExtra(EXTRA_SUBJECT_DRAFT, subjectDraft));
+                finish();
+                return;
+            }
             saving = true;
             dialog.setCancelable(false);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
             executor.execute(() -> {
                 try {
-                    long createdId = 0;
                     if (subject == null)
-                        createdId = dao.insert(subjectName, teacherName, selectedColor, semesterId);
+                        dao.insert(subjectName, teacherName, selectedColor, semesterId);
                     else if (!dao.update(subject.getId(), subjectName, teacherName, selectedColor, semesterId))
                         throw new IllegalStateException();
-                    final long resultId = createdId;
                     runOnUiThread(() -> {
                         if (!alive())
                             return;
                         saving = false;
                         dialog.dismiss();
                         toast(R.string.subject_saved);
-                        if (resultId > 0 && getIntent().hasExtra(EXTRA_CREATE_NAME)) {
-                            setResult(RESULT_OK, new Intent().putExtra(EXTRA_CREATED_ID, resultId));
-                            finish();
-                            return;
-                        }
                         // Đưa bộ lọc tới học kỳ vừa lưu để người dùng luôn thấy môn.
                         selectedSemester = chosenSemester;
                         if (subject == null && archivedFilter.isChecked())

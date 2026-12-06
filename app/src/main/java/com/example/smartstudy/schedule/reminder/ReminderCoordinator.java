@@ -114,6 +114,20 @@ public final class ReminderCoordinator {
         });
     }
 
+    static void onExamAlarm(Context context, long id, String key, Runnable completion) {
+        Context app = context.getApplicationContext();
+        executor.execute(() -> {
+            try {
+                com.example.smartstudy.exam.reminder.ExamReminders.fire(app, id, key);
+            } catch (Exception failure) {
+                android.util.Log.e("ExamReminder", "Không gửi được nhắc thi", failure);
+            } finally {
+                safeSync(app);
+                completion.run();
+            }
+        });
+    }
+
     private static Status safeSync(Context context) {
         try {
             return sync(context);
@@ -163,6 +177,8 @@ public final class ReminderCoordinator {
             }
         }
         preferences.setKnownIds(active);
+        status.upcoming += com.example.smartstudy.exam.reminder.ExamReminders.sync(
+                context, status.globallyEnabled, status.canPost, status.exact);
         return status;
     }
 

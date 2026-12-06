@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exam_tab">Lịch thi</string>
+    <string name="exam_add_title">Thêm lịch thi</string>
+    <string name="exam_add">+ Thêm lịch thi</string>
+    <string name="exam_edit">Sửa lịch thi</string>
+    <string name="exam_save">Lưu lịch thi</string>
+    <string name="exam_details">Chi tiết lịch thi</string>
+    <string name="exam_cancel">Hủy lịch thi</string>
+    <string name="exam_restore">Khôi phục lịch thi</string>
+    <string name="exam_delete">Xóa lịch thi</string>
+    <string name="exam_upcoming">Sắp tới</string>
+    <string name="exam_past">Đã qua</string>
+    <string name="exam_cancelled">Đã hủy</string>
+    <string name="exam_subject_label">Môn học *</string>
+    <string name="exam_title_label">Tên kỳ thi *</string>
+    <string name="exam_title_hint">Ví dụ: Thi cuối kỳ</string>
+    <string name="exam_date_label">Ngày thi *</string>
+    <string name="exam_time_label">Giờ bắt đầu *</string>
+    <string name="exam_duration_label">Thời lượng (phút) *</string>
+    <string name="exam_location_label">Địa điểm (tùy chọn)</string>
+    <string name="exam_location_hint">Ví dụ: Phòng B201</string>
+    <string name="exam_note_label">Ghi chú (tùy chọn)</string>
+    <string name="exam_note_hint">Ví dụ: Mang thẻ sinh viên</string>
+    <string name="exam_reminder_label">Nhắc trước giờ thi</string>
+    <string name="exam_no_location">Chưa thêm địa điểm</string>
+    <string name="exam_no_note">Chưa có ghi chú.</string>
+    <string name="exam_none_upcoming">Chưa có lịch thi sắp tới.</string>
+    <string name="exam_empty_past">Chưa có lịch thi đã qua.</string>
+    <string name="exam_empty_cancelled">Chưa có lịch thi đã hủy.</string>
+    <string name="exam_loading">Đang tải lịch thi…</string>
+    <string name="exam_home_heading">Lịch thi sắp tới</string>
+    <string name="exam_view_all">Xem tất cả ›</string>
+    <string name="exam_delete_confirm">Xóa lịch thi này? Thao tác này không thể hoàn tác.</string>
+    <string name="exam_cancel_confirm">Hủy lịch thi này? Lịch được giữ trong mục Đã hủy và ngừng nhắc.</string>
+    <string name="exam_restore_confirm">Khôi phục lịch thi này? Ứng dụng sẽ kiểm tra lại môn học và giờ thi bị trùng.</string>
+    <string name="exam_saved">Đã lưu lịch thi.</string>
+    <string name="exam_manage_subjects">Quản lý môn học</string>
+    <string name="exam_no_subject">Chưa có môn đang dùng. Hãy thêm hoặc khôi phục môn trong Quản lý môn học.</string>
+    <string name="exam_saving">Đang lưu lịch thi…</string>
+    <string name="exam_notification_title">Sắp thi: %1$s</string>
+    <string name="exam_no_reminder">Không nhắc</string>
+    <string name="exam_reminder_at_start">Nhắc đúng giờ thi</string>
+    <string name="exam_minutes">%1$d phút</string>
+    <string name="exam_remind_before">Nhắc trước %1$d phút</string>
+    <string name="exam_no_longer_exists">Lịch thi không còn tồn tại.</string>
+</resources>

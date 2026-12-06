@@ -151,16 +151,16 @@
                         android:textColor="@color/header_icon"
                         android:textSize="14sp" />
 
-                    <Button
-                        android:id="@+id/import_subject_add"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:backgroundTint="@color/PeriwinkleBlue"
-                        android:text="@string/subject_add"
-                        android:textAllCaps="false"
-                        android:textColor="@color/white" />
                 </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/import_subject_add"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/subject_add"
+                    android:textColor="@color/PeriwinkleBlue" />
 
                 <TextView
                     style="@style/ScheduleFormLabel"

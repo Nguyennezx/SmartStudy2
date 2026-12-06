@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:id="@+id/exam_list_root"
+    android:orientation="vertical"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_calendar_outline"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:id="@+id/exam_filter_0"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="@drawable/bg_calendar_segment"
+            android:clickable="true"
+            android:focusable="true"
+            android:textSize="14sp"
+            android:textColor="@color/PeriwinkleBlue"
+            android:text="@string/exam_upcoming" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:id="@+id/exam_filter_1"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="@drawable/bg_calendar_segment"
+            android:clickable="true"
+            android:focusable="true"
+            android:textSize="14sp"
+            android:textColor="@color/PeriwinkleBlue"
+            android:text="@string/exam_past" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:id="@+id/exam_filter_2"
+            android:layout_weight="1"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="@drawable/bg_calendar_segment"
+            android:clickable="true"
+            android:focusable="true"
+            android:textSize="14sp"
+            android:textColor="@color/PeriwinkleBlue"
+            android:text="@string/exam_cancelled" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/exam_list_status"
+        android:padding="20dp"
+        android:gravity="center"
+        android:accessibilityLiveRegion="polite"
+        android:textSize="14sp"
+        android:textColor="@color/header_icon" />
+
+    <ListView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:id="@+id/exam_list"
+        android:layout_weight="1"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="20dp"
+        android:clipToPadding="false"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="10dp" />
+</LinearLayout>

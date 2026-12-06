@@ -9,6 +9,8 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.example.smartstudy.schedule.data.Schedule;
 import com.example.smartstudy.schedule.data.ScheduleDAO;
+import com.example.smartstudy.schedule.data.ScheduleException;
+import com.example.smartstudy.subject.data.Subject;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,14 +33,22 @@ public class ScheduleEditViewModel extends AndroidViewModel {
         return saving;
     }
 
-    public void save(Schedule schedule) {
+    public void save(Schedule schedule, Subject newSubject) {
+        write(() -> new ScheduleDAO(getApplication()).save(schedule, newSubject));
+    }
+
+    public void saveOccurrence(ScheduleException change, boolean restore) {
+        write(() -> new ScheduleDAO(getApplication()).saveOccurrence(change, restore));
+    }
+
+    private void write(Runnable operation) {
         if (saving) {
             return;
         }
         saving = true;
         executor.execute(() -> {
             try {
-                new ScheduleDAO(getApplication()).save(schedule);
+                operation.run();
                 result.postValue("");
             } catch (IllegalArgumentException error) {
                 result.postValue(error.getMessage());
