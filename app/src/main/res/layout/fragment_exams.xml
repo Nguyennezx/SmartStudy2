@@ -10,49 +10,29 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="@drawable/bg_calendar_outline"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="8dp">
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/exam_filter_0"
-            android:layout_weight="1"
-            android:minHeight="48dp"
-            android:gravity="center"
-            android:background="@drawable/bg_calendar_segment"
-            android:clickable="true"
-            android:focusable="true"
-            android:textSize="14sp"
-            android:textColor="@color/PeriwinkleBlue"
+            style="@style/Widget.SmartStudy.CalendarFilterTab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:text="@string/exam_upcoming" />
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/exam_filter_1"
-            android:layout_weight="1"
-            android:minHeight="48dp"
-            android:gravity="center"
-            android:background="@drawable/bg_calendar_segment"
-            android:clickable="true"
-            android:focusable="true"
-            android:textSize="14sp"
-            android:textColor="@color/PeriwinkleBlue"
+            style="@style/Widget.SmartStudy.CalendarFilterTab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
             android:text="@string/exam_past" />
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/exam_filter_2"
-            android:layout_weight="1"
-            android:minHeight="48dp"
-            android:gravity="center"
-            android:background="@drawable/bg_calendar_segment"
-            android:clickable="true"
-            android:focusable="true"
-            android:textSize="14sp"
-            android:textColor="@color/PeriwinkleBlue"
+            style="@style/Widget.SmartStudy.CalendarFilterTab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
             android:text="@string/exam_cancelled" />
     </LinearLayout>
 

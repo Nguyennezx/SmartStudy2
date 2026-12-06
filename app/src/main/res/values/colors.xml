@@ -3,6 +3,8 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="PeriwinkleBlue">#6C7EE1</color>
+    <color name="calendar_filter_selected_background">#E9EBFC</color>
+    <color name="calendar_filter_selected_text">#414EA5</color>
     <color name="PowderBlue">#92B9E3</color>
     <color name="Peach">#FFC4A4</color>
     <color name="PastelPink">#FBA2D0</color>

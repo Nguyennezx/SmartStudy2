@@ -1,6 +1,8 @@
 package com.example.smartstudy.home.data;
 
 import com.example.smartstudy.schedule.data.ScheduleOccurrence;
+import com.example.smartstudy.schedule.data.ScheduleException;
+import com.example.smartstudy.exam.data.Exam;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -12,14 +14,15 @@ public final class HomeSnapshot {
     public final ZoneId zone;
     public final List<ScheduleOccurrence> lessons;
     public final List<Task> tasks;
-    public final Map<Long, String> teachers;
+    public final Map<Long, List<ScheduleException>> scheduleChanges;
     public final long focusSeconds;
-    public final com.example.smartstudy.exam.data.Exam nextExam;
+    public final List<Exam> exams;
     public HomeSnapshot(LocalDate date, ZoneId zone, List<ScheduleOccurrence> lessons,
-                        List<Task> tasks, Map<Long, String> teachers, long focusSeconds, com.example.smartstudy.exam.data.Exam nextExam) {
+                        List<Task> tasks, Map<Long, List<ScheduleException>> scheduleChanges,
+                        long focusSeconds, List<Exam> exams) {
         this.date = date; this.zone = zone; this.lessons = lessons;
-        this.tasks = tasks; this.teachers = teachers; this.focusSeconds = focusSeconds;
-        this.nextExam = nextExam;
+        this.tasks = tasks; this.scheduleChanges = scheduleChanges; this.focusSeconds = focusSeconds;
+        this.exams = exams;
     }
     public static final class Task {
         public final long id, dueMillis;

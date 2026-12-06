@@ -15,6 +15,7 @@ public class Schedule {
     private final Integer remindBeforeMinutes;
     private String subjectName;
     private String colorHex;
+    private String teacherName;
 
     public Schedule(long id, long subjectId, int dayOfWeek, int startMinute, int endMinute,
                     String validFrom, String validTo, String timeZoneId, String room,
@@ -85,7 +86,16 @@ public class Schedule {
     }
 
     public void setSubjectDisplay(String name, String color) {
+        setSubjectDisplay(name, color, null);
+    }
+
+    public void setSubjectDisplay(String name, String color, String teacher) {
         subjectName = name;
         colorHex = color;
+        teacherName = teacher;
+    }
+
+    public String getTeacherName() {
+        return teacherName;
     }
 }

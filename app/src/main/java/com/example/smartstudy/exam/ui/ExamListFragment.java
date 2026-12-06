@@ -9,7 +9,6 @@ import android.widget.ListView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.smartstudy.R;
@@ -78,10 +77,7 @@ public final class ExamListFragment extends Fragment {
         message.setVisibility(state.busy || !state.error.isEmpty() || adapter.isEmpty() ? View.VISIBLE : View.GONE);
         int[] ids = {R.id.exam_filter_0, R.id.exam_filter_1, R.id.exam_filter_2};
         for (int index = 0; index < ids.length; index++) {
-            TextView button = screen.findViewById(ids[index]);
-            button.setSelected(index == filter);
-            button.setTextColor(ContextCompat.getColor(requireContext(), index == filter
-                    ? R.color.white : R.color.header_icon));
+            screen.findViewById(ids[index]).setSelected(index == filter);
         }
     }
     @Override public void onSaveInstanceState(@NonNull Bundle out) {

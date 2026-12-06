@@ -1,5 +1,6 @@
 package com.example.smartstudy.home.data;
 
+import com.example.smartstudy.exam.data.Exam;
 import com.example.smartstudy.schedule.data.Schedule;
 import com.example.smartstudy.schedule.data.ScheduleCalendar;
 import com.example.smartstudy.schedule.data.ScheduleException;
@@ -9,6 +10,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -57,5 +59,36 @@ public class TodayAgendaTest {
         assertNotNull(result.featured);
         assertEquals(780, result.featured.getStartMinute());
         assertEquals("B201", result.featured.getRoom());
+    }
+
+    @Test public void examPreviewIncludesAllOfTodayInOrderAndExcludesOtherDays() {
+        Exam morning = exam(1, 540, false);
+        Exam evening = exam(2, 1080, false);
+        Exam archived = exam(3, 480, false);
+        archived.subjectArchived = true;
+        assertEquals(Arrays.asList(morning, evening), TodayAgenda.exams(
+                Arrays.asList(exam(4, 1440, false), evening, archived, exam(5, 300, true),
+                        exam(6, -1, false), morning), date, zone));
+    }
+
+    @Test public void examPreviewFallsBackToOneUpcomingExamWhenTodayIsEmpty() {
+        Exam tomorrow = exam(1, 1440, false);
+        assertEquals(Collections.singletonList(tomorrow), TodayAgenda.exams(
+                Arrays.asList(exam(2, 1480, false), exam(3, 720, true), tomorrow), date, zone));
+        assertTrue(TodayAgenda.exams(Collections.singletonList(exam(4, -1, false)), date, zone).isEmpty());
+    }
+
+    @Test public void examHighlightMovesToTheNextCaWhenTheCurrentOneEnds() {
+        Exam morning = exam(1, 540, false);
+        Exam afternoon = exam(2, 780, false);
+        List<Exam> today = Arrays.asList(morning, afternoon);
+        assertSame(morning, TodayAgenda.featuredExam(today, at(539)));
+        assertSame(morning, TodayAgenda.featuredExam(today, at(599)));
+        assertSame(afternoon, TodayAgenda.featuredExam(today, at(600)));
+        assertNull(TodayAgenda.featuredExam(today, at(840)));
+    }
+
+    private Exam exam(long id, int minute, boolean cancelled) {
+        return new Exam(id, 1, "Thi", at(minute).toEpochMilli(), 60, null, null, null, cancelled);
     }
 }

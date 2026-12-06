@@ -154,7 +154,7 @@ public final class OccurrenceEditActivity extends AppCompatActivity {
         room.setText(location);
         ((TextView) findViewById(R.id.occurrence_subject)).setText(schedule.getSubjectName());
         ((TextView) findViewById(R.id.occurrence_original)).setText(getString(R.string.occurrence_original,
-                LocalDate.parse(original).format(DATE_FORMAT), schedule.getTimeZoneId()));
+                LocalDate.parse(original).format(DATE_FORMAT)));
         findViewById(R.id.occurrence_form).setVisibility(View.VISIBLE);
         findViewById(R.id.occurrence_cancelled).setVisibility(
                 existing != null && existing.newDate == null ? View.VISIBLE : View.GONE);

@@ -27,7 +27,6 @@
     <string name="calendar_all_schedules">Tất cả lịch đã tạo</string>
     <string name="calendar_edit_series">Sửa lịch lặp</string>
     <string name="calendar_delete_series">Xóa lịch lặp</string>
-    <string name="calendar_series_hint">Thao tác sửa hoặc xóa áp dụng cho cả lịch lặp, không chỉ buổi đang xem.</string>
 
     <string-array name="calendar_short_days">
         <item>T2</item>

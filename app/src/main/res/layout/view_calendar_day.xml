@@ -1,25 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
     android:layout_weight="1"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="2dp"
-    android:orientation="vertical"
-    android:gravity="center"
+    android:minHeight="48dp"
+    android:background="@drawable/bg_calendar_choice"
+    android:foreground="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
     android:importantForAccessibility="yes">
 
     <LinearLayout
-        android:id="@+id/calendar_chip_body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="52dp"
-        android:paddingVertical="4dp"
+        android:layout_gravity="center"
+        android:paddingVertical="3dp"
         android:orientation="vertical"
-        android:gravity="center"
-        android:background="@drawable/bg_calendar_choice">
+        android:gravity="center">
 
         <TextView
             android:id="@+id/calendar_chip_weekday"
@@ -27,7 +26,7 @@
             android:layout_height="wrap_content"
             android:textSize="11sp"
             android:includeFontPadding="false"
-            android:textColor="@color/header_icon"
+            android:textColor="@color/calendar_filter_text"
             android:importantForAccessibility="no" />
 
         <TextView
@@ -38,21 +37,20 @@
             android:textSize="16sp"
             android:includeFontPadding="false"
             android:textStyle="bold"
-            android:textColor="@color/header_title"
+            android:textColor="@color/calendar_filter_text"
             android:importantForAccessibility="no" />
 
     </LinearLayout>
 
-    <TextView
+    <View
         android:id="@+id/calendar_chip_today"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:gravity="center"
-        android:text="@string/calendar_today"
-        android:textSize="9sp"
-        android:textStyle="bold"
-        android:textColor="@color/PeriwinkleBlue"
+        android:layout_width="5dp"
+        android:layout_height="5dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/bg_calendar_today_dot"
+        android:visibility="gone"
         android:importantForAccessibility="no" />
 
-</LinearLayout>
+</FrameLayout>

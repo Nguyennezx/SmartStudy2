@@ -285,9 +285,6 @@ public class ScheduleEditActivity extends AppCompatActivity {
             reminder = value < 0 ? null : value;
         }
         fillReminders(reminder);
-        TextView zoneText = findViewById(R.id.schedule_zone);
-        zoneText.setText("Asia/Ho_Chi_Minh".equals(zone)
-                ? getString(R.string.schedule_zone_vietnam) : getString(R.string.schedule_time_zone, zone));
         draft = null;
     }
 

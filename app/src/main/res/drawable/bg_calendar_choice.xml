@@ -2,9 +2,12 @@
 <selector
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <item
-        android:state_selected="true"
-        android:drawable="@drawable/bg_calendar_selected" />
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/calendar_filter_selected_background" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
 
     <item
         android:drawable="@drawable/bg_calendar_outline" />

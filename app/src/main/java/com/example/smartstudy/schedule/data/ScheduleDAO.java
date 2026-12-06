@@ -27,7 +27,7 @@ public class ScheduleDAO {
     private final DatabaseHelper helper;
     private final Context appContext;
     private static final String SELECT = "SELECT s.*, sub.name AS subject_name, "
-            + "sub.color_hex FROM schedules s JOIN subjects sub ON sub.id=s.subject_id ";
+            + "sub.color_hex, sub.teacher_name FROM schedules s JOIN subjects sub ON sub.id=s.subject_id ";
 
     public ScheduleDAO(Context context) {
         helper = DatabaseHelper.getInstance(context);
@@ -181,7 +181,8 @@ public class ScheduleDAO {
                         c.getString(c.getColumnIndexOrThrow("note")),
                         c.isNull(reminderIndex) ? null : c.getInt(reminderIndex));
                 schedule.setSubjectDisplay(c.getString(c.getColumnIndexOrThrow("subject_name")),
-                        c.getString(c.getColumnIndexOrThrow("color_hex")));
+                        c.getString(c.getColumnIndexOrThrow("color_hex")),
+                        c.getString(c.getColumnIndexOrThrow("teacher_name")));
                 schedules.add(schedule);
             }
         }

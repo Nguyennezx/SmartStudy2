@@ -41,14 +41,6 @@
                 android:textStyle="bold"
                 android:textColor="@color/header_title" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/schedule_form_subtitle"
-                android:textSize="12sp"
-                android:textColor="@color/header_avatar_foreground" />
-
         </LinearLayout>
 
     </LinearLayout>
@@ -230,14 +222,6 @@
 
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/schedule_midnight_hint"
-                    android:textSize="12sp"
-                    android:textColor="@color/header_avatar_foreground" />
-
             </LinearLayout>
 
             <LinearLayout
@@ -317,14 +301,6 @@
 
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/schedule_recurrence_hint"
-                    android:textSize="12sp"
-                    android:textColor="@color/header_avatar_foreground" />
-
             </LinearLayout>
 
             <TextView
@@ -380,17 +356,6 @@
                 android:text="@string/schedule_reminder_pending"
                 android:textSize="12sp"
                 android:textColor="@color/header_avatar_foreground" />
-
-            <TextView
-                android:id="@+id/schedule_zone"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:textColor="@color/header_avatar_foreground"
-                android:textSize="12sp"
-                android:drawableStart="@drawable/ic_form_globe"
-                android:drawablePadding="6dp"
-                android:gravity="center_vertical" />
 
         </LinearLayout>
 

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="schedule_add">Thêm lịch học</string>
-    <string name="schedule_form_subtitle">Sắp xếp buổi học của bạn</string>
     <string name="schedule_form_info">Thông tin buổi học</string>
     <string name="schedule_form_range">Thời gian áp dụng</string>
     <string name="schedule_manage_short">Quản lý môn</string>
@@ -9,8 +8,6 @@
     <string name="schedule_end_short">Kết thúc *</string>
     <string name="schedule_from_short">Từ ngày *</string>
     <string name="schedule_to_short">Đến ngày *</string>
-    <string name="schedule_recurrence_hint">Lịch lặp hằng tuần trong khoảng ngày đã chọn.</string>
-    <string name="schedule_zone_vietnam">Giờ Việt Nam (UTC+7)</string>
     <string name="schedule_edit">Sửa lịch học</string>
     <string name="schedule_save">Lưu lịch học</string>
     <string name="schedule_delete">Xóa lịch học</string>
@@ -29,7 +26,6 @@
     <string name="schedule_end_label">Giờ kết thúc *</string>
     <string name="schedule_choose_time">Chọn giờ</string>
     <string name="schedule_choose_date">Chọn ngày</string>
-    <string name="schedule_midnight_hint">Chọn 00:00 ở giờ kết thúc nghĩa là 24:00, cuối cùng ngày. Lịch qua đêm cần tách thành hai buổi.</string>
     <string name="schedule_from_label">Áp dụng từ ngày *</string>
     <string name="schedule_to_label">Đến hết ngày *</string>
     <string name="schedule_room_label">Phòng học (tùy chọn)</string>
