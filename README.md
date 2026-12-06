@@ -9,9 +9,15 @@
 - Icon tô đầy khi chọn, icon viền khi chưa chọn.
 - Giữ trạng thái màn hình khi chuyển tab và khôi phục tab khi Activity được tạo lại.
 
-Tab Lịch học có nút Quản lý môn học: thêm, sửa, chọn màu theo palette, lưu trữ và khôi phục môn bằng SQLite. Có quản lý học kỳ (tên, khoảng ngày), gán môn vào học kỳ và lọc môn theo học kỳ. Các màn hình còn lại đang là giao diện khung.
+Tab Lịch học có nút Quản lý môn học: thêm, sửa, chọn màu theo palette, lưu trữ và khôi phục môn bằng SQLite. Có quản lý học kỳ (tên, khoảng ngày), gán môn vào học kỳ và lọc môn theo học kỳ. Hôm nay, Học tập và Thống kê đang là giao diện khung.
+
+Tab Thiết bị hỗ trợ quét danh sách thiết bị BLE ở gần, chọn thiết bị và kết nối dịch vụ UART SmartStudy. App nhận các gói TX, ghép UTF-8 đến LF rồi đọc góc lưng trên/dưới và kết quả AI từ firmware. Hình người nhìn ngang theo pitch lưng trên (giới hạn minh họa −30° đến +60°; số đo hiển thị giữ nguyên), còn nghiêng trái/phải thể hiện bằng nhãn AI. Nút Hiệu chuẩn đai gửi `c` và byte LF tới RX, chờ dấu `[NHAN CALIB]`. Mất kết nối, dữ liệu lỗi hoặc quá 5 giây không có mẫu mới sẽ bỏ số liệu đang hiển thị; chuyển động được thể hiện là tạm dừng đánh giá. BLE hiện chạy khi app ở phía trước và ngắt khi ra nền; chưa lưu DB, phát cảnh báo hoặc thống kê. Chi tiết giao thức và cách thử: [Thiết bị BLE](docs/nguoi1-thietbi-ble.md).
+
+Bật “Thử góc nghiêng” khi chưa kết nối để mô phỏng từ −30° đến +60°. Hiệu chỉnh mô phỏng chỉ đổi mốc tại app, không gửi lệnh cho đai. Ngưỡng và thời gian chờ trong cài đặt mô phỏng không thay đổi firmware. Dữ liệu mô phỏng không ghi vào lịch sử và được tắt khi bắt đầu quét BLE.
 
 Tab Lịch học có lịch Ngày/Tuần theo trục giờ, thẻ theo màu môn, chọn ngày và chuyển tuần. Chế độ tuần cuộn ngang để xem đủ 7 cột. Nút + thêm lịch vào ngày đang chọn; chạm thẻ để xem/sửa/xóa lịch lặp. Menu ⋮ mở quản lý môn hoặc tất cả lịch đã tạo. Có kiểm tra ngày/giờ và cảnh báo trùng buổi thực tế. Nhắc giờ học dùng AlarmManager và thông báo Android, có hướng dẫn cấp quyền trong tab Lịch học.
+
+Màn Thiết bị dùng một cột trên cửa sổ hẹp và hai cột từ 600dp: đai/tư thế bên trái, mô phỏng/cài đặt bên phải. Nội dung giới hạn rộng 1120dp và căn giữa trên màn lớn. Hình đai nền trong suốt giữ tỷ lệ gốc; nguồn và prompt nằm trong [ghi chú hình đai](docs/device-image-prompt.md).
 
 Hướng dẫn phần người 2 và cách kiểm tra: [Quản lý môn học](docs/nguoi2-monhoc.md).
 

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView style="@style/DeviceCard" xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+    <ImageView android:layout_width="@dimen/device_belt_width" android:layout_height="@dimen/device_belt_height" android:importantForAccessibility="no" android:src="@drawable/smartstudy_belt" android:scaleType="fitCenter" android:adjustViewBounds="true" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_weight="1" android:orientation="vertical">
+      <TextView style="@style/DeviceHeading" android:text="@string/device_belt_name" />
+      <TextView android:id="@+id/device_source" style="@style/DeviceBody" android:layout_marginTop="8dp" android:textColor="#5462CF" android:textStyle="bold" />
+    </LinearLayout>
+   </LinearLayout>
+   <TextView android:id="@+id/device_connection_status" style="@style/DeviceBody" android:layout_marginTop="12dp" android:text="@string/device_not_connected" />
+   <com.google.android.material.button.MaterialButton android:id="@+id/device_connect"
+       android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+       android:layout_marginTop="8dp" android:text="@string/ble_connect" android:textAllCaps="false"
+       app:backgroundTint="#6273F4" android:textColor="#FFFFFF" app:cornerRadius="14dp" />
+   <androidx.core.widget.NestedScrollView android:id="@+id/device_scan_panel"
+       android:layout_width="match_parent" android:layout_height="220dp" android:visibility="gone"
+       android:layout_marginTop="8dp" android:scrollbars="vertical">
+       <LinearLayout android:id="@+id/device_scan_results" android:layout_width="match_parent"
+           android:layout_height="wrap_content" android:orientation="vertical" />
+   </androidx.core.widget.NestedScrollView>
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

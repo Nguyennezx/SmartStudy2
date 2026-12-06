@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView style="@style/DeviceCard" app:cardBackgroundColor="#EAF2FF" app:strokeColor="#DEE9FC" xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+      <TextView android:id="@+id/device_posture_status" style="@style/DeviceHeading" android:layout_width="0dp" android:layout_weight="1" />
+      <TextView android:id="@+id/device_angle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="#5E6FF3" android:textSize="32sp" android:textStyle="bold" />
+    </LinearLayout>
+    <TextView android:id="@+id/device_angle_caption" style="@style/DeviceBody" android:layout_marginTop="4dp" />
+    <com.example.smartstudy.device.ui.PostureView android:id="@+id/device_posture_view" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:importantForAccessibility="no" />
+    <TextView style="@style/DeviceBody" android:gravity="center" android:text="@string/device_reference_legend" android:textSize="12sp" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/device_calibrate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/device_calibrate" android:textAllCaps="false" android:textColor="@color/device_action_text" android:textSize="14sp" app:backgroundTint="@color/device_action_background" app:cornerRadius="16dp" android:minHeight="56dp" />
+    <TextView android:id="@+id/device_calibration_status" style="@style/DeviceBody"
+        android:layout_marginTop="8dp" android:textSize="12sp" android:visibility="gone" />
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
