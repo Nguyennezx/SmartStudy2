@@ -204,7 +204,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:minHeight="52dp"
-        android:text="@string/device_calibrate"
+        android:text="@string/ble_calibrate"
         android:textAllCaps="false"
         android:textColor="@color/device_action_text"
         android:textSize="14sp"
@@ -228,7 +228,6 @@
         style="@style/DeviceBody"
         android:layout_marginTop="8dp"
         android:gravity="center"
-        android:textSize="12sp"
-        android:visibility="gone" />
+        android:textSize="12sp" />
   </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

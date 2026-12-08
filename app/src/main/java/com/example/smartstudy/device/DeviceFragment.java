@@ -31,10 +31,8 @@ import com.example.smartstudy.device.ble.SmartStudyBleClient;
 import com.example.smartstudy.device.ui.PostureView;
 import com.example.smartstudy.device.ui.RollBalanceView;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
-import com.google.android.material.slider.Slider;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.text.SimpleDateFormat;
@@ -50,7 +48,6 @@ public class DeviceFragment extends Fragment {
 
     private DeviceViewModel mViewModel;
     private boolean rendering;
-    private boolean showRaw;
     private boolean askedNotificationOnConnect;
     private boolean startScanAfterNotificationPrompt;
     private int lastReminderCount;
@@ -89,22 +86,11 @@ public class DeviceFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         mViewModel = new ViewModelProvider(this).get(DeviceViewModel.class);
-        mViewModel.restore(savedInstanceState);
-        showRaw = savedInstanceState != null && savedInstanceState.getBoolean("device.showRaw", false);
         askedNotificationOnConnect = savedInstanceState != null
                 && savedInstanceState.getBoolean("device.askedNotif", false);
         lastReminderCount = mViewModel.getBle().getState().getValue().reminderCount;
 
-        Slider slider = view.findViewById(R.id.device_angle_slider);
-        MaterialSwitch demoSwitch = view.findViewById(R.id.device_demo_switch);
         MaterialSwitch phoneAlertSwitch = view.findViewById(R.id.device_phone_alert_switch);
-
-        slider.addOnChangeListener((control, value, fromUser) -> {
-            if (fromUser) mViewModel.setAngle(Math.round(value));
-        });
-        demoSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (!rendering) mViewModel.setEnabled(checked);
-        });
         phoneAlertSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (rendering) return;
             mViewModel.getBle().setPhoneAlertEnabled(checked);
@@ -134,32 +120,18 @@ public class DeviceFragment extends Fragment {
                 mViewModel.getBle().disconnect(R.string.ble_disconnected);
             } else requestConnection();
         });
-        view.findViewById(R.id.device_calibrate).setOnClickListener(button -> {
-            if (mViewModel.getState().getValue().enabled) {
-                mViewModel.calibrate();
-                showMessage(R.string.device_calibrated);
-            } else mViewModel.getBle().calibrate();
-        });
+        view.findViewById(R.id.device_calibrate).setOnClickListener(button ->
+                mViewModel.getBle().calibrate());
         view.findViewById(R.id.device_reset_ble).setOnClickListener(button -> {
             mViewModel.getBle().resetCalibrationAndAlert();
             showMessage(R.string.ble_reset_sent);
         });
-        view.findViewById(R.id.device_debug_toggle).setOnClickListener(button ->
-                mViewModel.getBle().toggleDebugAccel());
         view.findViewById(R.id.device_alert_banner).setOnClickListener(button -> {
             SmartStudyBleClient.State ble = mViewModel.getBle().getState().getValue();
             if (ble != null && ble.reminderActive && !ble.sensorError && !ble.evaluation.alertActive) {
                 mViewModel.getBle().dismissReminder();
             }
         });
-        view.findViewById(R.id.device_reset_demo).setOnClickListener(button -> mViewModel.resetPose());
-        view.findViewById(R.id.device_threshold).setOnClickListener(button -> showSettingDialog(true));
-        view.findViewById(R.id.device_delay).setOnClickListener(button -> showSettingDialog(false));
-        view.findViewById(R.id.device_raw_toggle).setOnClickListener(button -> {
-            showRaw = !showRaw;
-            render(view);
-        });
-        mViewModel.getState().observe(getViewLifecycleOwner(), ignored -> render(view));
         mViewModel.getBle().getState().observe(getViewLifecycleOwner(), ignored -> render(view));
     }
 
@@ -222,34 +194,18 @@ public class DeviceFragment extends Fragment {
     }
 
     private void render(View view) {
-        DeviceViewModel.PreviewState preview = mViewModel.getState().getValue();
         SmartStudyBleClient.State ble = mViewModel.getBle().getState().getValue();
-        if (preview == null || ble == null) return;
+        if (ble == null) return;
 
         if (ble.reminderCount > lastReminderCount) {
             lastReminderCount = ble.reminderCount;
             showMessage(R.string.ble_reminder_banner);
         }
 
-        boolean demo = preview.enabled;
         rendering = true;
-        MaterialSwitch demoSwitch = view.findViewById(R.id.device_demo_switch);
-        demoSwitch.setChecked(demo);
-        demoSwitch.setEnabled(!ble.active());
-        Slider slider = view.findViewById(R.id.device_angle_slider);
-        if (slider.getValue() != preview.angle) slider.setValue(preview.angle);
-        slider.setEnabled(demo);
 
-        view.findViewById(R.id.device_demo_controls).setVisibility(demo ? View.VISIBLE : View.GONE);
-        view.findViewById(R.id.device_demo_settings).setVisibility(demo ? View.VISIBLE : View.GONE);
-        view.findViewById(R.id.device_live_data).setVisibility(demo ? View.GONE : View.VISIBLE);
-        view.findViewById(R.id.device_session_card).setVisibility(demo ? View.GONE : View.VISIBLE);
-        view.findViewById(R.id.device_metrics_strip).setVisibility(demo ? View.GONE : View.VISIBLE);
-        view.findViewById(R.id.device_reset_ble).setVisibility(demo ? View.GONE : View.VISIBLE);
-        view.findViewById(R.id.device_roll_balance).setVisibility(demo ? View.GONE : View.VISIBLE);
-
-        setText(text(view, R.id.device_source), demo ? R.string.device_demo_source
-                : ble.phase == SmartStudyBleClient.Phase.READY ? R.string.ble_live_source : R.string.device_no_source);
+        setText(text(view, R.id.device_source),
+                ble.phase == SmartStudyBleClient.Phase.READY ? R.string.ble_live_source : R.string.device_no_source);
         setText(text(view, R.id.device_connection_status), ble.detail.isEmpty()
                 ? getString(R.string.device_not_connected) : ble.detail);
         MaterialButton connect = view.findViewById(R.id.device_connect);
@@ -267,69 +223,47 @@ public class DeviceFragment extends Fragment {
         PostureEvaluator.Result evaluation = ble.phase == SmartStudyBleClient.Phase.READY
                 ? ble.evaluation : PostureEvaluator.Result.empty();
 
-        int color;
-        if (demo) {
-            setText(status, preview.outsideThreshold() ? R.string.device_outside : R.string.device_stable);
-            setText(angle, getString(R.string.device_angle_value, preview.relativeAngle()));
-            color = preview.outsideThreshold() ? COLOR_WARNING : COLOR_GOOD;
-            setText(text(view, R.id.device_angle_caption), R.string.device_angle_caption);
-            posture.setPose(preview.angle, preview.baseline, preview.outsideThreshold(), true);
+        int color = categoryColor(evaluation.category);
+        setText(status, categoryLabel(evaluation.category));
+        setText(angle, sample == null ? getString(R.string.device_empty_angle)
+                : getString(R.string.ble_angle_value, sample.upperPitch));
+        if (ble.sensorError) {
+            setText(text(view, R.id.device_angle_caption), R.string.ble_sensor_error);
+        } else if (sample == null) {
+            setText(text(view, R.id.device_angle_caption), R.string.ble_no_data_caption);
+        } else if (evaluation.badPosture && !evaluation.alertActive) {
+            float remaining = Math.max(0.1f,
+                    (PostureEvaluator.ALERT_DELAY_MS - evaluation.badDurationMs) / 1000f);
+            setText(text(view, R.id.device_angle_caption),
+                    getString(R.string.ble_bad_countdown, remaining));
         } else {
-            color = categoryColor(evaluation.category);
-            setText(status, categoryLabel(evaluation.category));
-            setText(angle, sample == null ? getString(R.string.device_empty_angle)
-                    : getString(R.string.ble_angle_value, sample.upperPitch));
-            if (ble.sensorError) {
-                setText(text(view, R.id.device_angle_caption), R.string.ble_sensor_error);
-            } else if (sample == null) {
-                setText(text(view, R.id.device_angle_caption), R.string.ble_no_data_caption);
-            } else if (evaluation.badPosture && !evaluation.alertActive) {
-                float remaining = Math.max(0.1f,
-                        (PostureEvaluator.ALERT_DELAY_MS - evaluation.badDurationMs) / 1000f);
-                setText(text(view, R.id.device_angle_caption),
-                        getString(R.string.ble_bad_countdown, remaining));
-            } else {
-                setText(text(view, R.id.device_angle_caption), R.string.ble_live_caption);
-            }
-            // Keep numeric readings exact. Only the side-view illustration is limited to its display range.
-            posture.setPose(sample == null ? 0f : Math.max(-30f, Math.min(60f, sample.upperPitch)),
-                    0f, categoryTone(evaluation.category), sample != null);
-            rollBalance.setRoll(sample == null ? 0f : sample.upperRoll,
-                    sample != null, evaluation.assessing());
+            setText(text(view, R.id.device_angle_caption), R.string.ble_live_caption);
         }
+        // Keep numeric readings exact. Only the side-view illustration is limited to its display range.
+        posture.setPose(sample == null ? 0f : Math.max(-30f, Math.min(60f, sample.upperPitch)),
+                0f, categoryTone(evaluation.category), sample != null);
+        rollBalance.setRoll(sample == null ? 0f : sample.upperRoll,
+                sample != null, evaluation.assessing());
         if (status.getCurrentTextColor() != color) status.setTextColor(color);
         if (angle.getCurrentTextColor() != color) angle.setTextColor(color);
 
-        renderAlertBanner(view, demo, ble, evaluation);
+        renderAlertBanner(view, ble, evaluation);
         renderSessionCard(view, ble);
         renderLiveData(view, ble, sample);
-
-        if (demo) {
-            setText(text(view, R.id.device_raw_angle),
-                    getString(R.string.device_raw_angle, preview.angle, preview.baseline));
-            setText(text(view, R.id.device_threshold),
-                    getString(R.string.device_threshold, preview.threshold));
-            setText(text(view, R.id.device_delay),
-                    getString(R.string.device_delay, preview.delaySeconds));
-        }
 
         boolean ready = ble.phase == SmartStudyBleClient.Phase.READY;
         boolean calibBusy = ble.calibration == SmartStudyBleClient.Calibration.SENDING
                 || ble.calibration == SmartStudyBleClient.Calibration.SENT
                 || ble.calibration == SmartStudyBleClient.Calibration.CALIBRATING;
         MaterialButton calibrate = view.findViewById(R.id.device_calibrate);
-        calibrate.setEnabled(demo || (ready && !ble.sensorError && !calibBusy
-                && (sample == null || !sample.moving)));
-        setText(calibrate, demo ? R.string.device_calibrate : R.string.ble_calibrate);
+        calibrate.setEnabled(ready && !ble.sensorError && !calibBusy
+                && (sample == null || !sample.moving));
+        setText(calibrate, R.string.ble_calibrate);
 
         MaterialButton resetBle = view.findViewById(R.id.device_reset_ble);
         resetBle.setEnabled(ready);
-        MaterialButton debugToggle = view.findViewById(R.id.device_debug_toggle);
-        debugToggle.setEnabled(ready);
-        setText(debugToggle, ble.debugAccelEnabled ? R.string.ble_debug_off : R.string.ble_debug_on);
 
         TextView calibrationStatus = text(view, R.id.device_calibration_status);
-        calibrationStatus.setVisibility(demo ? View.GONE : View.VISIBLE);
         int calibMessage = calibrationMessage(ble.calibration);
         setText(calibrationStatus, calibMessage);
         int calibColor = ble.calibration == SmartStudyBleClient.Calibration.ERROR ? COLOR_DANGER
@@ -340,7 +274,7 @@ public class DeviceFragment extends Fragment {
             calibrationStatus.setTextColor(calibColor);
         }
 
-        setText(text(view, R.id.device_footer), demo ? R.string.device_no_history : R.string.ble_live_note);
+        setText(text(view, R.id.device_footer), R.string.ble_live_note);
         rendering = false;
     }
 
@@ -404,10 +338,10 @@ public class DeviceFragment extends Fragment {
         return clockFormat.format(new Date(wallMs));
     }
 
-    private void renderAlertBanner(View view, boolean demo, SmartStudyBleClient.State ble,
+    private void renderAlertBanner(View view, SmartStudyBleClient.State ble,
                                    PostureEvaluator.Result evaluation) {
         TextView banner = text(view, R.id.device_alert_banner);
-        if (demo || ble.phase != SmartStudyBleClient.Phase.READY) {
+        if (ble.phase != SmartStudyBleClient.Phase.READY) {
             banner.setVisibility(View.GONE);
             return;
         }
@@ -479,20 +413,6 @@ public class DeviceFragment extends Fragment {
             int mpuColor = ble.sensorError ? COLOR_DANGER : COLOR_NEUTRAL;
             if (mpuView.getCurrentTextColor() != mpuColor) mpuView.setTextColor(mpuColor);
         }
-
-        TextView debugView = text(view, R.id.device_debug_line);
-        if (ble.debugAccelLine.isEmpty()) {
-            debugView.setVisibility(View.GONE);
-        } else {
-            debugView.setVisibility(View.VISIBLE);
-            setText(debugView, ble.debugAccelLine);
-        }
-
-        if (showRaw) {
-            setText(text(view, R.id.device_raw_line), ble.rawLine.isEmpty()
-                    ? getString(R.string.ble_raw_empty) : ble.rawLine);
-        }
-        view.findViewById(R.id.device_raw_line).setVisibility(showRaw ? View.VISIBLE : View.GONE);
     }
 
     private void renderCandidates(View view, SmartStudyBleClient.State state) {
@@ -605,24 +525,6 @@ public class DeviceFragment extends Fragment {
         }
     }
 
-    private void showSettingDialog(boolean threshold) {
-        DeviceViewModel.PreviewState state = mViewModel.getState().getValue();
-        int[] values = threshold ? new int[]{8, 10, 12, 15, 20, 25, 30} : new int[]{1, 3, 4, 5, 10};
-        String[] labels = new String[values.length];
-        int selected = 0;
-        for (int i = 0; i < values.length; i++) {
-            labels[i] = getString(threshold ? R.string.device_angle_value : R.string.device_seconds, values[i]);
-            if (values[i] == (threshold ? state.threshold : state.delaySeconds)) selected = i;
-        }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(threshold ? R.string.device_threshold_title : R.string.device_delay_title)
-                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    if (threshold) mViewModel.setThreshold(values[which]);
-                    else mViewModel.setDelaySeconds(values[which]);
-                    dialog.dismiss();
-                }).setNegativeButton(android.R.string.cancel, null).show();
-    }
-
     @Override public void onStop() {
         super.onStop();
         if (mViewModel != null && !requireActivity().isChangingConfigurations()) {
@@ -632,8 +534,6 @@ public class DeviceFragment extends Fragment {
 
     @Override public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putBoolean("device.showRaw", showRaw);
         outState.putBoolean("device.askedNotif", askedNotificationOnConnect);
-        if (mViewModel != null) mViewModel.save(outState);
     }
 }

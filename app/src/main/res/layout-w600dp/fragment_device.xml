@@ -53,18 +53,12 @@
                     <include layout="@layout/view_device_live_data"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="16dp" />
-                    <include layout="@layout/view_device_demo"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp" />
-                    <include layout="@layout/view_device_settings"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp" />
                 </LinearLayout>
             </LinearLayout>
 
             <TextView android:id="@+id/device_footer" style="@style/DeviceBody"
                 android:layout_marginTop="16dp" android:layout_marginBottom="8dp"
-                android:gravity="center" android:text="@string/device_no_history" android:textSize="12sp" />
+                android:gravity="center" android:text="@string/ble_live_note" android:textSize="12sp" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>

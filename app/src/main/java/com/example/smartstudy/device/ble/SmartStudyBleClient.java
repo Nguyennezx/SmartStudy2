@@ -57,7 +57,6 @@ public final class SmartStudyBleClient {
 
     private static final byte[] CMD_CALIBRATE = new byte[]{'c', '\n'};
     private static final byte[] CMD_RESET = new byte[]{'r'};
-    private static final byte[] CMD_DEBUG = new byte[]{'d'};
 
     private static final long SCAN_TIMEOUT_MS = 12_000;
     private static final long GATT_TIMEOUT_MS = 15_000;
@@ -79,7 +78,7 @@ public final class SmartStudyBleClient {
         UNCONFIRMED
     }
 
-    private enum CommandType { CALIBRATE, RESET, DEBUG }
+    private enum CommandType { CALIBRATE, RESET }
 
     private static final class PendingWrite {
         final CommandType type;
@@ -107,7 +106,7 @@ public final class SmartStudyBleClient {
 
     public static final class State {
         public final Phase phase;
-        public final String detail, rawLine, debugAccelLine, mpuStatus;
+        public final String detail, mpuStatus;
         public final List<NearbyDevice> devices;
         public final PostureSample sample;
         public final PostureEvaluator.Result evaluation;
@@ -116,19 +115,16 @@ public final class SmartStudyBleClient {
         public final boolean sensorError;
         public final boolean reminderActive;
         public final int reminderCount;
-        public final boolean debugAccelEnabled;
         public final boolean phoneAlertEnabled;
         public final long receivedLines;
 
-        State(Phase phase, String detail, String rawLine, String debugAccelLine, String mpuStatus,
+        State(Phase phase, String detail, String mpuStatus,
               List<NearbyDevice> devices, PostureSample sample, PostureEvaluator.Result evaluation,
               SessionTimeTracker.Snapshot session, Calibration calibration, boolean sensorError,
-              boolean reminderActive, int reminderCount, boolean debugAccelEnabled,
+              boolean reminderActive, int reminderCount,
               boolean phoneAlertEnabled, long receivedLines) {
             this.phase = phase;
             this.detail = detail;
-            this.rawLine = rawLine;
-            this.debugAccelLine = debugAccelLine;
             this.mpuStatus = mpuStatus;
             this.devices = Collections.unmodifiableList(devices);
             this.sample = sample;
@@ -138,7 +134,6 @@ public final class SmartStudyBleClient {
             this.sensorError = sensorError;
             this.reminderActive = reminderActive;
             this.reminderCount = reminderCount;
-            this.debugAccelEnabled = debugAccelEnabled;
             this.phoneAlertEnabled = phoneAlertEnabled;
             this.receivedLines = receivedLines;
         }
@@ -173,14 +168,13 @@ public final class SmartStudyBleClient {
     private PendingWrite inFlightWrite;
     private Phase phase = Phase.IDLE;
     private Calibration calibration = Calibration.NONE;
-    private String detail = "", rawLine = "", debugAccelLine = "", mpuStatus = "";
+    private String detail = "", mpuStatus = "";
     private PostureSample sample;
     private PostureEvaluator.Result evaluation = PostureEvaluator.Result.empty();
     private SessionTimeTracker.Snapshot session = SessionTimeTracker.Snapshot.empty();
     private boolean sensorError;
     private boolean reminderActive;
     private int reminderCount;
-    private boolean debugAccelEnabled;
     private boolean phoneAlertEnabled;
     private long receivedLines;
     private long activeSessionRowId = -1L;
@@ -475,7 +469,6 @@ public final class SmartStudyBleClient {
         long wallMs = System.currentTimeMillis();
 
         for (String line : lines) {
-            rawLine = line;
             receivedLines++;
             FirmwareLineParser parsed = FirmwareLineParser.parse(line);
 
@@ -528,10 +521,6 @@ public final class SmartStudyBleClient {
                 session = sessionTracker.onReminder(wallMs);
                 if (phoneAlertEnabled) notifier.notifyStretchReminder();
                 urgentPublish = true;
-            }
-            if (parsed.debugAccel) {
-                debugAccelLine = line;
-                debugAccelEnabled = true;
             }
             if (parsed.needsCalib && calibration != Calibration.SENDING
                     && calibration != Calibration.SENT
@@ -669,15 +658,6 @@ public final class SmartStudyBleClient {
         publish();
     }
 
-    /** Sends 'd' to toggle raw 1 Hz accelerometer debug logs ([XYZ g]). */
-    public void toggleDebugAccel() {
-        if (closed || phase != Phase.READY || rx == null || gatt == null) return;
-        debugAccelEnabled = !debugAccelEnabled;
-        if (!debugAccelEnabled) debugAccelLine = "";
-        enqueueWrite(new PendingWrite(CommandType.DEBUG, CMD_DEBUG));
-        publish();
-    }
-
     public void dismissReminder() {
         if (!reminderActive) return;
         reminderActive = false;
@@ -784,9 +764,6 @@ public final class SmartStudyBleClient {
         evaluation = PostureEvaluator.Result.empty();
         sensorError = false;
         reminderActive = false;
-        debugAccelEnabled = false;
-        rawLine = "";
-        debugAccelLine = "";
         mpuStatus = "";
         receivedLines = 0;
         calibration = Calibration.NONE;
@@ -804,9 +781,9 @@ public final class SmartStudyBleClient {
             List<NearbyDevice> devices = new ArrayList<>(nearby.values());
             devices.sort((first, second) -> Boolean.compare(second.smartStudy, first.smartStudy));
             State snapshot = new State(
-                    phase, detail, rawLine, debugAccelLine, mpuStatus, devices, sample,
+                    phase, detail, mpuStatus, devices, sample,
                     evaluation, session, calibration, sensorError, reminderActive, reminderCount,
-                    debugAccelEnabled, phoneAlertEnabled, receivedLines);
+                    phoneAlertEnabled, receivedLines);
             state.setValue(snapshot);
             BleForegroundService.sync(context, snapshot);
         }

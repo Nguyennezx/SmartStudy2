@@ -5,17 +5,24 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
+import com.example.smartstudy.core.database.DatabaseHelper;
+
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
-/** SQLite DAO for reading and checkpointing SmartStudy-BLE posture sessions. */
+/** SQLite DAO for reading and checkpointing SmartStudy-BLE posture sessions on shared DatabaseHelper. */
 public final class PostureHistoryDAO {
-    private final PostureHistoryDbHelper helper;
+    static final String TABLE_SESSIONS = "posture_sessions";
+    private final DatabaseHelper helper;
 
     public PostureHistoryDAO(Context context) {
-        this.helper = PostureHistoryDbHelper.getInstance(context);
+        this(DatabaseHelper.getInstance(context));
+    }
+
+    public PostureHistoryDAO(DatabaseHelper helper) {
+        this.helper = helper;
     }
 
     public synchronized long upsertSession(
@@ -31,7 +38,7 @@ public final class PostureHistoryDAO {
             int alertCount,
             String deviceName) {
         if (trackedSeconds <= 0L) return existingId;
-        long safeStart = startedAtMs > 0L ? startedAtMs : endedAtMs;
+        long safeStart = Math.max(0L, startedAtMs > 0L ? startedAtMs : endedAtMs);
         long safeEnd = Math.max(safeStart, endedAtMs);
         String dayKey = Instant.ofEpochMilli(safeStart)
                 .atZone(ZoneId.systemDefault())
@@ -55,20 +62,20 @@ public final class PostureHistoryDAO {
         SQLiteDatabase db = helper.getWritableDatabase();
         if (existingId > 0L) {
             int updated = db.update(
-                    PostureHistoryDbHelper.TABLE_SESSIONS,
+                    TABLE_SESSIONS,
                     values,
                     "id = ?",
                     new String[]{String.valueOf(existingId)});
             if (updated > 0) return existingId;
         }
-        return db.insert(PostureHistoryDbHelper.TABLE_SESSIONS, null, values);
+        return db.insert(TABLE_SESSIONS, null, values);
     }
 
     public synchronized List<PostureSessionRecord> getSessionsBetween(String startDayKey, String endDayKey) {
         List<PostureSessionRecord> result = new ArrayList<>();
         SQLiteDatabase db = helper.getReadableDatabase();
         try (Cursor cursor = db.query(
-                PostureHistoryDbHelper.TABLE_SESSIONS,
+                TABLE_SESSIONS,
                 null,
                 "day_key >= ? AND day_key <= ?",
                 new String[]{startDayKey, endDayKey},
@@ -107,6 +114,6 @@ public final class PostureHistoryDAO {
     }
 
     public synchronized void clearAll() {
-        helper.getWritableDatabase().delete(PostureHistoryDbHelper.TABLE_SESSIONS, null, null);
+        helper.getWritableDatabase().delete(TABLE_SESSIONS, null, null);
     }
 }

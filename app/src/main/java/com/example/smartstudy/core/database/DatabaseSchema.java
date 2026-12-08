@@ -1,8 +1,32 @@
 package com.example.smartstudy.core.database;
 
-/** Schema v1: 11 tables, 14 indexes and one read-only view. */
+/** Schema v2: 12 tables, 15 indexes and one read-only view. */
 final class DatabaseSchema {
     private DatabaseSchema() {}
+
+    static final String CREATE_TABLE_POSTURE_SESSIONS =
+            "CREATE TABLE IF NOT EXISTS posture_sessions (\n" +
+                    "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n" +
+                    "    day_key TEXT NOT NULL CHECK(day_key GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),\n" +
+                    "    started_at_ms INTEGER NOT NULL CHECK(started_at_ms >= 0),\n" +
+                    "    ended_at_ms INTEGER NOT NULL CHECK(ended_at_ms >= started_at_ms),\n" +
+                    "    tracked_seconds INTEGER NOT NULL DEFAULT 0 CHECK(tracked_seconds >= 0),\n" +
+                    "    good_seconds INTEGER NOT NULL DEFAULT 0 CHECK(good_seconds >= 0),\n" +
+                    "    bad_seconds INTEGER NOT NULL DEFAULT 0 CHECK(bad_seconds >= 0),\n" +
+                    "    forward_seconds INTEGER NOT NULL DEFAULT 0 CHECK(forward_seconds >= 0),\n" +
+                    "    left_seconds INTEGER NOT NULL DEFAULT 0 CHECK(left_seconds >= 0),\n" +
+                    "    right_seconds INTEGER NOT NULL DEFAULT 0 CHECK(right_seconds >= 0),\n" +
+                    "    alert_count INTEGER NOT NULL DEFAULT 0 CHECK(alert_count >= 0),\n" +
+                    "    device_name TEXT NOT NULL DEFAULT 'SmartStudy-BLE' CHECK(length(trim(device_name)) > 0)\n" +
+                    ");";
+
+    static final String CREATE_INDEX_POSTURE_SESSIONS_DAY =
+            "CREATE INDEX IF NOT EXISTS idx_posture_sessions_day ON posture_sessions(day_key, started_at_ms DESC);";
+
+    static final String[] MIGRATE_V1_TO_V2_STATEMENTS = {
+            CREATE_TABLE_POSTURE_SESSIONS,
+            CREATE_INDEX_POSTURE_SESSIONS_DAY,
+    };
 
     static final String[] CREATE_STATEMENTS = {
             "CREATE TABLE user_profile (\n" +
@@ -161,6 +185,7 @@ final class DatabaseSchema {
                     "    CHECK(event_type='bad_posture' OR (peak_angle_deg IS NULL AND alert_count=0)),\n" +
                     "    CHECK((ended_at_ms IS NULL AND end_reason IS NULL) OR (ended_at_ms IS NOT NULL AND end_reason IS NOT NULL))\n" +
                     ");",
+            CREATE_TABLE_POSTURE_SESSIONS,
             "CREATE INDEX idx_subjects_semester ON subjects(semester_id);",
             "CREATE INDEX idx_schedules_subject ON schedules(subject_id);",
             "CREATE INDEX idx_schedules_day ON schedules(day_of_week, is_archived, valid_from, valid_to);",
@@ -175,6 +200,7 @@ final class DatabaseSchema {
             "CREATE INDEX idx_events_session_start ON posture_events(session_id, started_at_ms);",
             "CREATE UNIQUE INDEX idx_one_active_session ON study_sessions((1)) WHERE status IN ('running','paused');",
             "CREATE UNIQUE INDEX idx_one_open_posture_event ON posture_events(session_id) WHERE ended_at_ms IS NULL;",
+            CREATE_INDEX_POSTURE_SESSIONS_DAY,
             "CREATE VIEW v_session_summary AS\n" +
                     "SELECT s.id, s.subject_id, sub.name AS subject_name, s.status,\n" +
                     "       s.started_at_ms, s.ended_at_ms, s.focus_seconds,\n" +

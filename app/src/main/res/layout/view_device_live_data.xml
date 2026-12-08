@@ -13,21 +13,5 @@
             android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" />
         <TextView android:id="@+id/device_mpu_status" style="@style/DeviceBody"
             android:layout_marginTop="6dp" android:textSize="12sp" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/device_debug_toggle"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:minHeight="48dp"
-            android:text="@string/ble_debug_on" android:textAllCaps="false" android:textSize="13sp"
-            app:cornerRadius="12dp" />
-        <TextView android:id="@+id/device_debug_line" style="@style/DeviceBody"
-            android:layout_marginTop="8dp" android:textSize="12sp" android:fontFamily="monospace"
-            android:textColor="#475569" android:visibility="gone" android:textIsSelectable="true" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/device_raw_toggle"
-            style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:minHeight="48dp"
-            android:text="@string/ble_raw_toggle" android:textAllCaps="false" android:textColor="#5462CF" />
-        <TextView android:id="@+id/device_raw_line" style="@style/DeviceBody"
-            android:text="@string/ble_raw_empty" android:textSize="12sp" android:fontFamily="monospace"
-            android:visibility="gone" android:textIsSelectable="true" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

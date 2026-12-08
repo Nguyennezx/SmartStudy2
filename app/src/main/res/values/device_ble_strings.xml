@@ -36,7 +36,7 @@
     <string name="ble_live_source">● Dữ liệu từ đai</string>
     <string name="ble_live_data_title">Chi tiết cảm biến &amp; AI</string>
     <string name="ble_live_caption">Góc lưng trên · Minh họa từ −30° đến +60°</string>
-    <string name="ble_no_data_caption">Kết nối đai hoặc bật mô phỏng để theo dõi tư thế</string>
+    <string name="ble_no_data_caption">Kết nối đai để theo dõi tư thế theo thời gian thực</string>
     <string name="ble_bad_countdown">Sai tư thế · Cảnh báo sau %1$.1f giây</string>
     <string name="ble_alert_active_banner">Cảnh báo sai tư thế (≥ 4 giây)! Hãy ngồi lại ngay ngắn hoặc bấm Reset để tắt còi.</string>
     <string name="ble_reminder_banner">Đã ngồi ít chuyển động 45 phút — Hãy đứng dậy vươn vai! (Chạm để ẩn)</string>
@@ -60,8 +60,6 @@
     <string name="ble_moving_detail">Đang di chuyển/rung mạnh — tạm dừng đếm cảnh báo &amp; thống kê</string>
     <string name="ble_calibrate">Hiệu chuẩn mốc 0°</string>
     <string name="ble_reset_cmd">Reset mốc chuẩn · Tắt còi</string>
-    <string name="ble_debug_on">Bật log gia tốc [XYZ g]</string>
-    <string name="ble_debug_off">Tắt log gia tốc [XYZ g]</string>
     <string name="ble_reset_sent">Đã gửi lệnh Reset mốc chuẩn và tắt còi cảnh báo</string>
     <string name="ble_calibrate_hint">Ngồi thẳng và giữ yên rồi bấm Hiệu chuẩn để lấy mốc 0°.</string>
     <string name="ble_calibrate_needed">Đai chưa lấy chuẩn — Hãy ngồi thẳng và bấm Hiệu chuẩn.</string>
@@ -71,8 +69,6 @@
     <string name="ble_calibrate_ready">Đã lấy chuẩn mốc 0° thành công</string>
     <string name="ble_calibrate_error">Lấy chuẩn lỗi — Kiểm tra dây cảm biến rồi thử lại</string>
     <string name="ble_calibrate_unconfirmed">Đã gửi lệnh nhưng chưa nhận xác nhận hoàn tất từ đai</string>
-    <string name="ble_raw_toggle">Xem dữ liệu nhận từ đai</string>
-    <string name="ble_raw_empty">Chưa nhận được dòng dữ liệu hoàn chỉnh.</string>
     <string name="ble_live_note">Giữ kết nối chạy nền qua thông báo hệ thống · Cảnh báo sai tư thế sau 4 giây liên tục.</string>
     <string name="ble_notif_channel_name">Kết nối đai SmartStudy</string>
     <string name="ble_notif_channel_desc">Giữ kết nối Bluetooth với đai theo dõi tư thế khi ứng dụng chạy nền</string>
