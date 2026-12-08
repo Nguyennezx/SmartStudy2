@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">Thống kê</string>
+    <string name="stats_tab_study">Học tập</string>
+    <string name="stats_tab_posture">Tư thế</string>
+    <string name="stats_period_this_week">Tuần này</string>
+    <string name="stats_period_last_week">Tuần trước</string>
+    <string name="stats_period_today">Hôm nay</string>
+    <string name="stats_period_30_days">4 tuần qua</string>
+    <string name="stats_period_dialog_title">Chọn khoảng thời gian</string>
+    <string name="stats_period_dialog_subtitle">Biểu đồ và tỷ lệ ổn định sẽ tính theo khoảng bạn chọn</string>
+    <string name="stats_card_title">Thời gian tư thế ổn định</string>
+    <string name="stats_donut_line1">Thời gian tư thế</string>
+    <string name="stats_donut_line2">ổn định</string>
+    <string name="stats_alerts_value">%1$d lần</string>
+    <string name="stats_alerts_label">Nhắc tư thế</string>
+    <string name="stats_tracked_label">Có dữ liệu</string>
+    <string name="stats_ratio_note">Tỷ lệ tính trên thời gian có dữ liệu.</string>
+    <string name="stats_breakdown_title">Phân loại tư thế lệch</string>
+    <string name="stats_breakdown_forward">Cúi người về trước</string>
+    <string name="stats_breakdown_left">Nghiêng trái</string>
+    <string name="stats_breakdown_right">Nghiêng phải</string>
+    <string name="stats_breakdown_row_value">%1$s (%2$d%%)</string>
+    <string name="stats_breakdown_empty">Chưa ghi nhận thời gian sai tư thế trong khoảng này.</string>
+    <string name="stats_sessions_title">Phiên theo dõi gần đây</string>
+    <string name="stats_clear_history">Xóa lịch sử</string>
+    <string name="stats_clear_confirm_title">Xóa lịch sử thống kê tư thế?</string>
+    <string name="stats_clear_confirm_message">Toàn bộ các phiên đeo đai đã lưu trong mục Thống kê Tư thế sẽ bị xóa.</string>
+    <string name="stats_clear_confirm_action">Xóa</string>
+    <string name="stats_empty_sessions">Chưa có dữ liệu trong khoảng thời gian này. Hãy kết nối đai SmartStudy ở tab Thiết bị để tự động ghi nhận.</string>
+    <string name="stats_day_today">Hôm nay</string>
+    <string name="stats_day_yesterday">Hôm qua</string>
+    <string name="stats_session_header">%1$s · %2$s</string>
+    <string name="stats_session_detail">%1$s · %2$d lần nhắc</string>
+    <string name="stats_study_placeholder_title">Thống kê học tập</string>
+    <string name="stats_study_placeholder_desc">Khu vực này dành cho phần thống kê phiên học (Pomodoro &amp; môn học). Chuyển sang tab Tư thế để xem dữ liệu từ đai SmartStudy.</string>
+</resources>
