@@ -34,6 +34,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.smartstudy.R;
+import com.example.smartstudy.statistics.data.PostureHistoryDAO;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -62,6 +63,8 @@ public final class SmartStudyBleClient {
     private static final long GATT_TIMEOUT_MS = 15_000;
     private static final long SAMPLE_TIMEOUT_MS = 5_000;
     private static final long CALIBRATION_TIMEOUT_MS = 10_000;
+    private static final long CHECKPOINT_INTERVAL_MS = 30_000;
+    private static final long MIN_PERSIST_TRACKED_MS = 3_000;
 
     public enum Phase { IDLE, SCANNING, CONNECTING, DISCOVERING, SUBSCRIBING, READY, DISCONNECTED, ERROR }
 
@@ -154,6 +157,7 @@ public final class SmartStudyBleClient {
     private final BluetoothAdapter adapter;
     private final SharedPreferences prefs;
     private final PostureAlertNotifier notifier;
+    private final PostureHistoryDAO historyDao;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<State> state = new MutableLiveData<>();
     private final Map<String, BluetoothDevice> found = new LinkedHashMap<>();
@@ -179,6 +183,9 @@ public final class SmartStudyBleClient {
     private boolean debugAccelEnabled;
     private boolean phoneAlertEnabled;
     private long receivedLines;
+    private long activeSessionRowId = -1L;
+    private long lastCheckpointMonotonicMs;
+    private String connectedDeviceName = DEVICE_NAME;
     private int generation;
     private boolean closed;
     private boolean publishPending;
@@ -223,6 +230,7 @@ public final class SmartStudyBleClient {
         this.prefs = this.context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         this.phoneAlertEnabled = prefs.getBoolean(KEY_PHONE_ALERT, true);
         this.notifier = new PostureAlertNotifier(this.context);
+        this.historyDao = new PostureHistoryDAO(this.context);
         BluetoothManager manager = this.context.getSystemService(BluetoothManager.class);
         adapter = manager == null ? null : manager.getAdapter();
         ContextCompat.registerReceiver(this.context, bluetoothReceiver,
@@ -329,7 +337,11 @@ public final class SmartStudyBleClient {
             fail(R.string.ble_permission_required);
             return;
         }
+        NearbyDevice chosen = nearby.get(address);
+        String targetName = chosen != null && chosen.name != null && !chosen.name.trim().isEmpty()
+                ? chosen.name.trim() : DEVICE_NAME;
         releaseConnection();
+        connectedDeviceName = targetName;
         nearby.clear();
         phase = Phase.CONNECTING;
         detail = context.getString(R.string.ble_connecting);
@@ -538,7 +550,12 @@ public final class SmartStudyBleClient {
                     urgentPublish = true;
                 }
                 evaluation = evaluator.evaluate(sample, false, nowMs);
-                session = sessionTracker.onSample(evaluation, nowMs);
+                session = sessionTracker.onSample(evaluation, nowMs, wallMs);
+                if (session.trackedMs >= MIN_PERSIST_TRACKED_MS
+                        && (lastCheckpointMonotonicMs == 0L
+                        || nowMs - lastCheckpointMonotonicMs >= CHECKPOINT_INTERVAL_MS)) {
+                    persistCurrentSession(nowMs, wallMs);
+                }
                 detail = context.getString(R.string.ble_receiving);
                 handler.removeCallbacks(sampleTimeout);
                 handler.postDelayed(sampleTimeout, SAMPLE_TIMEOUT_MS);
@@ -600,9 +617,45 @@ public final class SmartStudyBleClient {
         publish();
     }
 
+    /** Flushes any tracked data from the active BLE session to SQLite immediately. */
+    public void flushSessionCheckpoint() {
+        if (closed) return;
+        if (session.trackedMs >= MIN_PERSIST_TRACKED_MS) {
+            persistCurrentSession(SystemClock.elapsedRealtime(), System.currentTimeMillis());
+        }
+    }
+
+    private void persistCurrentSession(long nowMonotonicMs, long nowWallMs) {
+        SessionTimeTracker.Snapshot current = session;
+        long trackedSec = current.trackedMs / 1000L;
+        if (trackedSec <= 0L) return;
+        long goodSec = Math.min(trackedSec, current.goodMs / 1000L);
+        long badSec = Math.min(trackedSec, current.badMs / 1000L);
+        long forwardSec = current.forwardMs / 1000L;
+        long leftSec = current.leftMs / 1000L;
+        long rightSec = current.rightMs / 1000L;
+        long startWall = current.startedAtWallMs > 0L ? current.startedAtWallMs : nowWallMs;
+        activeSessionRowId = historyDao.upsertSession(
+                activeSessionRowId,
+                startWall,
+                nowWallMs,
+                trackedSec,
+                goodSec,
+                badSec,
+                forwardSec,
+                leftSec,
+                rightSec,
+                current.alertCount,
+                connectedDeviceName);
+        lastCheckpointMonotonicMs = nowMonotonicMs;
+    }
+
     /** Resets live session counters (tracked/good/bad time & alert count) without disconnecting. */
     public void resetSessionStats() {
         if (closed) return;
+        flushSessionCheckpoint();
+        activeSessionRowId = -1L;
+        lastCheckpointMonotonicMs = 0L;
         session = sessionTracker.resetSession();
         publish();
     }
@@ -719,6 +772,10 @@ public final class SmartStudyBleClient {
             try { previous.disconnect(); } catch (SecurityException | IllegalStateException ignored) { }
             try { previous.close(); } catch (SecurityException ignored) { }
         }
+        flushSessionCheckpoint();
+        activeSessionRowId = -1L;
+        lastCheckpointMonotonicMs = 0L;
+        connectedDeviceName = DEVICE_NAME;
         decoder.reset();
         evaluator.reset();
         session = sessionTracker.resetAll();

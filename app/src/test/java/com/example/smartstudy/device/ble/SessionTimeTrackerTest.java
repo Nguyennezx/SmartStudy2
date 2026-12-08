@@ -34,6 +34,9 @@ public class SessionTimeTrackerTest {
         assertEquals(3_000L, s2.trackedMs);
         assertEquals(1_500L, s2.goodMs);
         assertEquals(1_500L, s2.badMs);
+        assertEquals(1_500L, s2.forwardMs);
+        assertEquals(0L, s2.leftMs);
+        assertEquals(0L, s2.rightMs);
         assertEquals(50, s2.goodPercent());
         assertEquals(1, s2.alertCount);
 

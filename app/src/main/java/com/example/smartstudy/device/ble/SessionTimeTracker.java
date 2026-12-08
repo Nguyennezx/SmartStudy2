@@ -3,8 +3,8 @@ package com.example.smartstudy.device.ble;
 import java.util.Locale;
 
 /**
- * Tracks live wearing session duration, good/bad posture time, alert count,
- * 45-minute stretch milestone, and calibration timestamp.
+ * Tracks live wearing session duration, good/bad posture time (including breakdown by
+ * forward/left/right), alert count, 45-minute stretch milestone, and calibration timestamp.
  */
 public final class SessionTimeTracker {
     public static final long REMINDER_INTERVAL_MS = 45L * 60L * 1000L;
@@ -12,21 +12,30 @@ public final class SessionTimeTracker {
     private static final long MOVING_RESET_MS = 5_000L;
 
     public static final class Snapshot {
+        public final long startedAtWallMs;
         public final long trackedMs;
         public final long goodMs;
         public final long badMs;
+        public final long forwardMs;
+        public final long leftMs;
+        public final long rightMs;
         public final long sedentaryMs;
         public final int alertCount;
         public final long calibratedAtWallMs;
         public final long lastReminderAtWallMs;
         public final boolean pausedByMotion;
 
-        public Snapshot(long trackedMs, long goodMs, long badMs, long sedentaryMs,
+        public Snapshot(long startedAtWallMs, long trackedMs, long goodMs, long badMs,
+                        long forwardMs, long leftMs, long rightMs, long sedentaryMs,
                         int alertCount, long calibratedAtWallMs, long lastReminderAtWallMs,
                         boolean pausedByMotion) {
+            this.startedAtWallMs = startedAtWallMs;
             this.trackedMs = trackedMs;
             this.goodMs = goodMs;
             this.badMs = badMs;
+            this.forwardMs = forwardMs;
+            this.leftMs = leftMs;
+            this.rightMs = rightMs;
             this.sedentaryMs = sedentaryMs;
             this.alertCount = alertCount;
             this.calibratedAtWallMs = calibratedAtWallMs;
@@ -35,7 +44,7 @@ public final class SessionTimeTracker {
         }
 
         public static Snapshot empty() {
-            return new Snapshot(0L, 0L, 0L, 0L, 0, 0L, 0L, false);
+            return new Snapshot(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0, 0L, 0L, false);
         }
 
         /** Returns 0..100 when trackedMs > 0, or -1 if no tracked posture time yet. */
@@ -66,9 +75,13 @@ public final class SessionTimeTracker {
         }
     }
 
+    private long startedAtWallMs;
     private long trackedMs;
     private long goodMs;
     private long badMs;
+    private long forwardMs;
+    private long leftMs;
+    private long rightMs;
     private long sedentaryMs;
     private int alertCount;
     private long calibratedAtWallMs;
@@ -79,6 +92,10 @@ public final class SessionTimeTracker {
     private boolean pausedByMotion;
 
     public Snapshot onSample(PostureEvaluator.Result evaluation, long nowMonotonicMs) {
+        return onSample(evaluation, nowMonotonicMs, System.currentTimeMillis());
+    }
+
+    public Snapshot onSample(PostureEvaluator.Result evaluation, long nowMonotonicMs, long nowWallMs) {
         if (evaluation == null || !evaluation.assessing()) {
             boolean moving = evaluation != null && evaluation.category == PostureEvaluator.Category.MOVING;
             pausedByMotion = moving;
@@ -97,6 +114,9 @@ public final class SessionTimeTracker {
             return snapshot();
         }
 
+        if (startedAtWallMs <= 0L) {
+            startedAtWallMs = nowWallMs;
+        }
         pausedByMotion = false;
         movingSinceMonotonicMs = -1L;
         if (lastSampleMonotonicMs >= 0L && nowMonotonicMs >= lastSampleMonotonicMs) {
@@ -106,6 +126,13 @@ public final class SessionTimeTracker {
                 sedentaryMs += delta;
                 if (evaluation.badPosture) {
                     badMs += delta;
+                    if (evaluation.category == PostureEvaluator.Category.LEAN_LEFT) {
+                        leftMs += delta;
+                    } else if (evaluation.category == PostureEvaluator.Category.LEAN_RIGHT) {
+                        rightMs += delta;
+                    } else {
+                        forwardMs += delta;
+                    }
                 } else {
                     goodMs += delta;
                 }
@@ -147,9 +174,13 @@ public final class SessionTimeTracker {
 
     /** Resets session counters while preserving the last calibration timestamp. */
     public Snapshot resetSession() {
+        startedAtWallMs = 0L;
         trackedMs = 0L;
         goodMs = 0L;
         badMs = 0L;
+        forwardMs = 0L;
+        leftMs = 0L;
+        rightMs = 0L;
         sedentaryMs = 0L;
         alertCount = 0;
         lastReminderAtWallMs = 0L;
@@ -167,7 +198,8 @@ public final class SessionTimeTracker {
     }
 
     public Snapshot snapshot() {
-        return new Snapshot(trackedMs, goodMs, badMs, sedentaryMs, alertCount,
+        return new Snapshot(startedAtWallMs, trackedMs, goodMs, badMs,
+                forwardMs, leftMs, rightMs, sedentaryMs, alertCount,
                 calibratedAtWallMs, lastReminderAtWallMs, pausedByMotion);
     }
 }
