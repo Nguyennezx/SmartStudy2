@@ -1,0 +1,92 @@
+<?xml version="1.0" ?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <com.google.android.material.card.MaterialCardView android:id="@+id/profile_guest_container" style="@style/AccountGroup" android:layout_marginTop="20dp" app:cardBackgroundColor="#EEEFFC">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+            <TextView style="@style/ProfileHeading" android:text="@string/account_guest_cta" android:textSize="16sp"/>
+            <TextView style="@style/AccountRowSubtitle" android:text="@string/account_guest_hint" android:layout_marginTop="6dp"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/profile_guest_login_btn" style="@style/ProfilePrimary" android:layout_width="wrap_content" android:layout_marginTop="14dp" android:minHeight="48dp" android:paddingHorizontal="20dp" android:text="@string/account_sign_in" app:cornerRadius="12dp"/>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/profile_signed_in_container" android:visibility="gone">
+        <TextView style="@style/AccountSection" android:text="@string/account_section"/>
+        <com.google.android.material.card.MaterialCardView style="@style/AccountGroup">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="4dp">
+                <LinearLayout android:id="@+id/profile_edit_info" style="@style/AccountSettingRow">
+                    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_account_person" android:background="@drawable/bg_account_icon" android:backgroundTint="#EFF0FC" app:tint="#626CD0" android:importantForAccessibility="no"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_marginEnd="12dp" android:orientation="vertical">
+                        <TextView style="@style/AccountRowTitle" android:text="@string/profile_personal_title"/>
+                        <TextView style="@style/AccountRowSubtitle" android:text="@string/account_edit_hint"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_account_chevron" android:importantForAccessibility="no"/>
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="68dp" android:layout_marginEnd="16dp" android:background="#F0F1F5"/>
+                <LinearLayout android:id="@+id/profile_reset_password_btn" style="@style/AccountSettingRow">
+                    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_lock_reset" android:background="@drawable/bg_account_icon" android:backgroundTint="#EFF0FC" app:tint="#626CD0" android:importantForAccessibility="no"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_marginEnd="12dp" android:orientation="vertical">
+                        <TextView style="@style/AccountRowTitle" android:text="@string/account_password"/>
+                        <TextView style="@style/AccountRowSubtitle" android:text="@string/account_password_hint"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_account_chevron" android:importantForAccessibility="no"/>
+                </LinearLayout>
+                <TextView android:id="@+id/profile_remember_status" style="@style/AccountRowSubtitle" android:layout_marginStart="68dp" android:layout_marginEnd="16dp" android:layout_marginBottom="12dp" android:textSize="12sp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+    <TextView style="@style/AccountSection" android:text="@string/account_preferences"/>
+    <com.google.android.material.card.MaterialCardView style="@style/AccountGroup">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="4dp">
+            <LinearLayout android:id="@+id/profile_study_settings" style="@style/AccountSettingRow">
+                <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_form_clock" android:background="@drawable/bg_account_icon" android:backgroundTint="#EEF3FF" app:tint="#5C80CB" android:importantForAccessibility="no"/>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_marginEnd="12dp" android:orientation="vertical">
+                    <TextView style="@style/AccountRowTitle" android:text="@string/profile_study_preferences"/>
+                    <TextView style="@style/AccountRowSubtitle" android:text="@string/account_study_hint"/>
+                </LinearLayout>
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_account_chevron" android:importantForAccessibility="no"/>
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="68dp" android:layout_marginEnd="16dp" android:background="#F0F1F5"/>
+            <LinearLayout android:id="@+id/profile_notifications" style="@style/AccountSettingRow">
+                <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_header_notifications" android:background="@drawable/bg_account_icon" android:backgroundTint="#FFF3E8" app:tint="#CB8A45" android:importantForAccessibility="no"/>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_marginEnd="12dp" android:orientation="vertical">
+                    <TextView style="@style/AccountRowTitle" android:text="@string/account_notifications"/>
+                    <TextView style="@style/AccountRowSubtitle" android:text="@string/account_notifications_hint"/>
+                </LinearLayout>
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_account_chevron" android:importantForAccessibility="no"/>
+            </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="68dp" android:layout_marginEnd="16dp" android:background="#F0F1F5"/>
+            <LinearLayout android:id="@+id/profile_about" style="@style/AccountSettingRow">
+                <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_account_info" android:background="@drawable/bg_account_icon" android:backgroundTint="#EAF6F2" app:tint="#4B9480" android:importantForAccessibility="no"/>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_marginEnd="12dp" android:orientation="vertical">
+                    <TextView style="@style/AccountRowTitle" android:text="@string/account_about"/>
+                    <TextView style="@style/AccountRowSubtitle" android:text="@string/account_about_hint"/>
+                </LinearLayout>
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_account_chevron" android:importantForAccessibility="no"/>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/profile_sync_container" android:visibility="gone">
+        <TextView style="@style/AccountSection" android:text="@string/account_data"/>
+        <com.google.android.material.card.MaterialCardView style="@style/AccountGroup">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingVertical="4dp">
+                <LinearLayout android:id="@+id/profile_sync_now_btn" style="@style/AccountSettingRow">
+                    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_profile_cloud" android:background="@drawable/bg_account_icon" android:backgroundTint="#EFF0FC" app:tint="#626CD0" android:importantForAccessibility="no"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_marginEnd="12dp" android:orientation="vertical">
+                        <TextView style="@style/AccountRowTitle" android:text="@string/profile_sync_now"/>
+                        <TextView style="@style/AccountRowSubtitle" android:text="@string/profile_sync_never" android:id="@+id/profile_sync_status"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_account_chevron" android:importantForAccessibility="no"/>
+                </LinearLayout>
+                <ProgressBar android:id="@+id/profile_sync_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginHorizontal="16dp" android:indeterminate="true" android:visibility="gone" android:indeterminateTint="@color/profile_accent"/>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="68dp" android:layout_marginEnd="16dp" android:background="#F0F1F5"/>
+                <LinearLayout android:id="@+id/profile_sync_pull_btn" style="@style/AccountSettingRow">
+                    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp" android:src="@drawable/ic_account_restore" android:background="@drawable/bg_account_icon" android:backgroundTint="#EFF0FC" app:tint="#626CD0" android:importantForAccessibility="no"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_marginEnd="12dp" android:orientation="vertical">
+                        <TextView style="@style/AccountRowTitle" android:text="@string/profile_sync_pull"/>
+                        <TextView style="@style/AccountRowSubtitle" android:text="@string/account_restore_hint"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_account_chevron" android:importantForAccessibility="no"/>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/profile_logout_btn" style="@style/ProfileSecondary" android:layout_marginTop="24dp" android:text="@string/profile_logout" android:textColor="#B34D59" app:icon="@drawable/ic_profile_logout" app:iconTint="#B34D59" app:iconGravity="textStart" app:backgroundTint="#FFFFFF" app:strokeColor="#EBE4E7" app:cornerRadius="16dp" android:visibility="gone"/>
+</LinearLayout>

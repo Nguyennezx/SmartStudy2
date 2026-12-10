@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="profile_ink">#202442</color>
+    <color name="profile_muted">#717991</color>
+    <color name="profile_accent">#6372DC</color>
+    <style name="Theme.SmartStudy.Profile" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/profile_accent</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">@color/profile_ink</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#F7F8FC</item>
+    </style>
+    <style name="ProfileBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/profile_muted</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+    <style name="ProfileHeading" parent="ProfileBody">
+        <item name="android:textColor">@color/profile_ink</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="ProfileEyebrow" parent="ProfileBody">
+        <item name="android:textColor">@color/profile_accent</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.13</item>
+    </style>
+    <style name="ProfileCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="cardBackgroundColor">#FFFFFF</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">#E9ECF5</item>
+    </style>
+    <style name="ProfilePrimary" parent="Widget.Material3.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="backgroundTint">@color/device_action_background</item>
+        <item name="android:textColor">@color/device_action_text</item>
+        <item name="iconTint">@color/device_action_text</item>
+    </style>
+    <style name="ProfileSecondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/profile_accent</item>
+        <item name="iconTint">@color/profile_accent</item>
+        <item name="strokeColor">#DFE4F6</item>
+        <item name="cornerRadius">14dp</item>
+    </style>
+    <style name="ProfileRow" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textColor">@color/profile_ink</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="iconGravity">start</item>
+        <item name="iconPadding">14dp</item>
+        <item name="iconTint">@color/profile_accent</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+    </style>
+    <string name="profile_page_heading">Hồ sơ của bạn</string>
+    <string name="profile_page_subtitle">Một góc riêng cho hành trình học tập.</string>
+    <string name="profile_account_eyebrow">TÀI KHOẢN SMARTSTUDY</string>
+    <string name="profile_identity_caption">Học đều mỗi ngày, tiến bộ từng chút.</string>
+    <string name="profile_personal_title">Thông tin cá nhân</string>
+    <string name="profile_personal_hint">Tên bạn muốn SmartStudy gọi mỗi ngày.</string>
+    <string name="profile_email_label">EMAIL TÀI KHOẢN</string>
+    <string name="profile_security_title">Bảo mật tài khoản</string>
+    <string name="profile_security_hint">Nhận liên kết đổi mật khẩu qua email đăng ký.</string>
+    <string name="profile_shortcuts">Dành cho bạn</string>
+    <string name="profile_study_preferences">Mục tiêu và Pomodoro</string>
+    <string name="profile_notification_preferences">Thông báo ứng dụng</string>
+    <string name="profile_preferences_hint">Điều chỉnh nhịp học phù hợp với bạn.</string>
+    <string name="profile_guest_eyebrow">BẮT ĐẦU TỪ HÔM NAY</string>
+    <string name="profile_guest_heading">Mang việc học theo bạn</string>
+    <string name="profile_guest_benefit_one">Sao lưu lịch học và dữ liệu học tập</string>
+    <string name="profile_guest_benefit_two">Tiếp tục trên thiết bị khác</string>
+    <string name="profile_guest_benefit_three">Một hồ sơ riêng cho việc học của bạn</string>
+    <string name="profile_guest_email">Chưa liên kết tài khoản</string>
+    <string name="profile_guest_avatar">S</string>
+    <string name="profile_guest_local_note">Bạn vẫn có thể học và dùng đai trên thiết bị này.</string>
+    <string name="profile_version_label">SmartStudy · Phiên bản %1$s</string>
+    <string name="profile_restore_hint">Khôi phục bản sao lưu của tài khoản về thiết bị này.</string>
+    <string name="profile_sync_failed_status">Chưa đồng bộ thành công. Bạn có thể thử lại.</string>
+</resources>

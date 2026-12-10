@@ -8,12 +8,26 @@ android {
         version = release(36)
     }
 
+    def localProps = new Properties()
+    def localPropsFile = rootProject.file("local.properties")
+    if (localPropsFile.exists()) {
+        localPropsFile.withInputStream { localProps.load(it) }
+    }
+    def firebaseWebApiKey = localProps.getProperty("FIREBASE_WEB_API_KEY", "").replace("\"", "\\\"")
+    def firebaseProjectId = localProps.getProperty("FIREBASE_PROJECT_ID", "smartstudy-8e206").replace("\"", "\\\"")
+
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId "com.example.smartstudy"
         minSdk 27
         targetSdk 36
         versionCode 1
         versionName "1.0"
+        buildConfigField "String", "FIREBASE_WEB_API_KEY", "\"${firebaseWebApiKey}\""
+        buildConfigField "String", "FIREBASE_PROJECT_ID", "\"${firebaseProjectId}\""
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AccountSection" parent="ProfileBody">
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:textColor">#7B8095</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+    <style name="AccountGroup" parent="ProfileCard">
+        <item name="cardCornerRadius">18dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">#EDF0F6</item>
+    </style>
+    <style name="AccountSettingRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">78dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">14dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="AccountRowTitle" parent="ProfileBody">
+        <item name="android:textColor">#2C3048</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="AccountRowSubtitle" parent="ProfileBody">
+        <item name="android:textColor">#7C8297</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+    <string name="account_title">Tài khoản</string>
+    <string name="account_back">Quay lại tài khoản</string>
+    <string name="account_password_next_login">Mở liên kết trong email để tạo mật khẩu mới. Dùng mật khẩu mới cho lần đăng nhập tiếp theo.</string>
+    <string name="account_guest_name">Chưa đăng nhập</string>
+    <string name="account_guest_local">Dữ liệu được lưu trên thiết bị này</string>
+    <string name="account_guest_cta">Lưu việc học vào tài khoản</string>
+    <string name="account_guest_hint">Đăng nhập để sao lưu và tiếp tục học trên thiết bị khác.</string>
+    <string name="account_sign_in">Đăng nhập / Đăng ký</string>
+    <string name="account_section">TÀI KHOẢN CỦA BẠN</string>
+    <string name="account_preferences">CÀI ĐẶT ỨNG DỤNG</string>
+    <string name="account_data">DỮ LIỆU HỌC TẬP</string>
+    <string name="account_edit_hint">Tên hiển thị và email đăng nhập</string>
+    <string name="account_password">Đổi mật khẩu</string>
+    <string name="account_password_hint">Đặt lại mật khẩu qua email</string>
+    <string name="account_study_hint">Thời gian tập trung và nghỉ ngơi</string>
+    <string name="account_notifications">Thông báo</string>
+    <string name="account_notifications_hint">Quản lý quyền thông báo trên thiết bị</string>
+    <string name="account_about">Về SmartStudy</string>
+    <string name="account_about_hint">Thông tin và phiên bản ứng dụng</string>
+    <string name="account_about_message">SmartStudy giúp bạn quản lý lịch học, tập trung với Pomodoro và theo dõi tư thế khi sử dụng đai.\n\nPhiên bản %1$s</string>
+    <string name="account_restore_hint">Lấy dữ liệu đã lưu trong tài khoản</string>
+    <string name="account_email_readonly">Email dùng để đăng nhập và khôi phục mật khẩu.</string>
+</resources>

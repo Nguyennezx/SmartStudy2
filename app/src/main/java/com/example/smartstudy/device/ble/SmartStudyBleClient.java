@@ -34,6 +34,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.smartstudy.R;
+import com.example.smartstudy.auth.FirestoreCloudSync;
 import com.example.smartstudy.statistics.data.PostureHistoryDAO;
 
 import java.util.ArrayDeque;
@@ -153,6 +154,7 @@ public final class SmartStudyBleClient {
     private final SharedPreferences prefs;
     private final PostureAlertNotifier notifier;
     private final PostureHistoryDAO historyDao;
+    private final FirestoreCloudSync cloudSync;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<State> state = new MutableLiveData<>();
     private final Map<String, BluetoothDevice> found = new LinkedHashMap<>();
@@ -225,6 +227,7 @@ public final class SmartStudyBleClient {
         this.phoneAlertEnabled = prefs.getBoolean(KEY_PHONE_ALERT, true);
         this.notifier = new PostureAlertNotifier(this.context);
         this.historyDao = new PostureHistoryDAO(this.context);
+        this.cloudSync = new FirestoreCloudSync(this.context);
         BluetoothManager manager = this.context.getSystemService(BluetoothManager.class);
         adapter = manager == null ? null : manager.getAdapter();
         ContextCompat.registerReceiver(this.context, bluetoothReceiver,
@@ -637,6 +640,7 @@ public final class SmartStudyBleClient {
                 current.alertCount,
                 connectedDeviceName);
         lastCheckpointMonotonicMs = nowMonotonicMs;
+        cloudSync.uploadQuietlyIfSignedIn(false);
     }
 
     /** Resets live session counters (tracked/good/bad time & alert count) without disconnecting. */

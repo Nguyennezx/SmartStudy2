@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="4dp"
+    android:paddingVertical="12dp">
+
+    <FrameLayout
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:background="@drawable/bg_account_avatar">
+
+        <TextView
+            android:id="@+id/profile_avatar_initial"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:textColor="#5E68C8"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/profile_avatar_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.SmartStudy.Circle" />
+
+        <ImageView
+            android:id="@+id/profile_guest_avatar_icon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_account_person"
+            app:tint="#6873CD" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/profile_display_name"
+            style="@style/ProfileHeading"
+            android:text="@string/account_guest_name"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/profile_email"
+            style="@style/AccountRowSubtitle"
+            android:layout_marginTop="4dp"
+            android:textIsSelectable="true" />
+
+        <TextView
+            android:id="@+id/profile_academic_line"
+            style="@style/AccountRowSubtitle"
+            android:layout_marginTop="3dp"
+            android:textColor="#3B4463"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/profile_account_badge"
+            style="@style/AccountRowSubtitle"
+            android:layout_marginTop="4dp"
+            android:textColor="#626CD0"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/profile_bio_line"
+            style="@style/AccountRowSubtitle"
+            android:layout_marginTop="4dp"
+            android:textColor="#68728F"
+            android:textSize="12sp"
+            android:textStyle="italic"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

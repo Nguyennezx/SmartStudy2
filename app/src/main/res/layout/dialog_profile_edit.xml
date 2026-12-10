@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingTop="12dp" android:paddingBottom="8dp">
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/profile_name_layout" style="@style/Widget.Material3.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/profile_edit_name_title" app:boxCornerRadiusTopStart="12dp" app:boxCornerRadiusTopEnd="12dp" app:boxCornerRadiusBottomStart="12dp" app:boxCornerRadiusBottomEnd="12dp">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/profile_name_input" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPersonName|textCapWords" android:singleLine="true" android:maxLength="80" android:imeOptions="actionDone" android:autofillHints="name"/>
+    </com.google.android.material.textfield.TextInputLayout>
+    <TextView style="@style/AccountRowSubtitle" android:text="@string/auth_hint_email" android:layout_marginTop="20dp"/>
+    <TextView android:id="@+id/profile_email_detail" style="@style/AccountRowTitle" android:layout_marginTop="6dp" android:textIsSelectable="true"/>
+    <TextView style="@style/AccountRowSubtitle" android:text="@string/account_email_readonly" android:layout_marginTop="6dp" android:textSize="12sp"/>
+</LinearLayout>
