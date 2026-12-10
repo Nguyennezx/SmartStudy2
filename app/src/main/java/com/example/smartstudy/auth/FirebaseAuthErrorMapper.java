@@ -48,6 +48,8 @@ public final class FirebaseAuthErrorMapper {
             case "TOKEN_EXPIRED":
             case "INVALID_ID_TOKEN":
                 return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+            case "USER_NOT_FOUND":
+                return "Không tìm thấy tài khoản. Vui lòng kiểm tra lại email hoặc đăng ký mới.";
             default:
                 return errorCode.isEmpty()
                         ? "Không thể kết nối máy chủ xác thực. Thử lại sau."

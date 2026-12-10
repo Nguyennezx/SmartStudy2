@@ -1,7 +1,9 @@
 package com.example.smartstudy.auth;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.os.CountDownTimer;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.TextView;
@@ -12,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.example.smartstudy.R;
 import com.example.smartstudy.main.MainActivity;
@@ -21,10 +24,11 @@ import com.google.android.material.textfield.TextInputLayout;
 
 /**
  * Entry Login / Registration screen backed by Firebase Auth REST API via Volley + SharedPreferences.
- * Auto-skips to MainActivity when the user previously logged in with Remember Me checked.
+ * Enforces strict email verification before saving a session or entering MainActivity.
  */
 public class AuthActivity extends AppCompatActivity {
     public static final String EXTRA_FROM_MAIN = "auth.from_main";
+    private static final long RESEND_COOLDOWN_MS = 30_000L;
 
     private FirebaseAuthVolleyClient authClient;
     private FirestoreCloudSync cloudSync;
@@ -32,8 +36,16 @@ public class AuthActivity extends AppCompatActivity {
     private boolean registerMode;
     private boolean loading;
 
+    private AuthSession.User pendingUser;
+    private boolean pendingFromRegister;
+    private boolean verifyBusy;
+    private CountDownTimer resendTimer;
+    private int resendCooldownSec;
+
+    private View rootView;
     private TextView heading;
     private TextView subheading;
+    private View formPanel;
     private TextInputLayout nameLayout;
     private TextInputLayout confirmLayout;
     private TextInputEditText nameInput;
@@ -48,6 +60,15 @@ public class AuthActivity extends AppCompatActivity {
     private TextView switchPrompt;
     private TextView switchAction;
 
+    private View verifyPanel;
+    private TextView verifyDesc;
+    private TextView verifyEmailView;
+    private TextView verifyStatusView;
+    private MaterialButton verifyCheckBtn;
+    private View verifyLoadingIndicator;
+    private MaterialButton verifyResendBtn;
+    private MaterialButton verifyChangeEmailBtn;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -59,8 +80,8 @@ public class AuthActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_auth);
-        View root = findViewById(R.id.auth_root);
-        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+        rootView = findViewById(R.id.auth_root);
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
@@ -70,6 +91,7 @@ public class AuthActivity extends AppCompatActivity {
         cloudSync = new FirestoreCloudSync(this);
         heading = findViewById(R.id.auth_heading);
         subheading = findViewById(R.id.auth_subheading);
+        formPanel = findViewById(R.id.auth_form_panel);
         nameLayout = findViewById(R.id.auth_name_layout);
         confirmLayout = findViewById(R.id.auth_confirm_layout);
         nameInput = findViewById(R.id.auth_name_input);
@@ -84,8 +106,29 @@ public class AuthActivity extends AppCompatActivity {
         switchPrompt = findViewById(R.id.auth_switch_prompt);
         switchAction = findViewById(R.id.auth_switch_action);
 
+        verifyPanel = findViewById(R.id.auth_verify_panel);
+        verifyDesc = findViewById(R.id.auth_verify_desc);
+        verifyEmailView = findViewById(R.id.auth_verify_email);
+        verifyStatusView = findViewById(R.id.auth_verify_status);
+        verifyCheckBtn = findViewById(R.id.auth_verify_check_btn);
+        verifyLoadingIndicator = findViewById(R.id.auth_verify_loading);
+        verifyResendBtn = findViewById(R.id.auth_verify_resend_btn);
+        verifyChangeEmailBtn = findViewById(R.id.auth_verify_change_email_btn);
+
         if (savedInstanceState != null) {
             registerMode = savedInstanceState.getBoolean("auth.registerMode", false);
+            pendingFromRegister = savedInstanceState.getBoolean("auth.pendingFromRegister", false);
+            String pendingUid = savedInstanceState.getString("auth.pendingUid", "");
+            if (!pendingUid.isEmpty()) {
+                pendingUser = new AuthSession.User(
+                        pendingUid,
+                        savedInstanceState.getString("auth.pendingEmail", ""),
+                        savedInstanceState.getString("auth.pendingName", ""),
+                        savedInstanceState.getString("auth.pendingIdToken", ""),
+                        savedInstanceState.getString("auth.pendingRefreshToken", ""),
+                        savedInstanceState.getLong("auth.pendingExpiresAt", 0L),
+                        savedInstanceState.getBoolean("auth.pendingRemember", true));
+            }
         }
 
         View backBtn = findViewById(R.id.auth_back);
@@ -97,6 +140,10 @@ public class AuthActivity extends AppCompatActivity {
         forgotBtn.setOnClickListener(v -> openForgotPassword());
         submitBtn.setOnClickListener(v -> submit());
 
+        verifyCheckBtn.setOnClickListener(v -> verifyAndContinue());
+        verifyResendBtn.setOnClickListener(v -> resendVerificationEmail());
+        verifyChangeEmailBtn.setOnClickListener(v -> exitVerificationMode());
+
         renderMode();
     }
 
@@ -104,6 +151,22 @@ public class AuthActivity extends AppCompatActivity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putBoolean("auth.registerMode", registerMode);
+        outState.putBoolean("auth.pendingFromRegister", pendingFromRegister);
+        if (pendingUser != null) {
+            outState.putString("auth.pendingUid", pendingUser.uid);
+            outState.putString("auth.pendingEmail", pendingUser.email);
+            outState.putString("auth.pendingName", pendingUser.displayName);
+            outState.putString("auth.pendingIdToken", pendingUser.idToken);
+            outState.putString("auth.pendingRefreshToken", pendingUser.refreshToken);
+            outState.putLong("auth.pendingExpiresAt", pendingUser.expiresAtMs);
+            outState.putBoolean("auth.pendingRemember", pendingUser.remembered);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        cancelResendTimer();
+        super.onDestroy();
     }
 
     private void setMode(boolean register) {
@@ -114,6 +177,21 @@ public class AuthActivity extends AppCompatActivity {
     }
 
     private void renderMode() {
+        if (pendingUser != null) {
+            formPanel.setVisibility(View.GONE);
+            verifyPanel.setVisibility(View.VISIBLE);
+            heading.setText(R.string.auth_verify_title);
+            subheading.setText(R.string.auth_verify_subtitle);
+            verifyDesc.setText(pendingFromRegister
+                    ? R.string.auth_verify_desc_register
+                    : R.string.auth_verify_desc_login);
+            verifyEmailView.setText(pendingUser.email);
+            updateResendButtonState();
+            return;
+        }
+
+        verifyPanel.setVisibility(View.GONE);
+        formPanel.setVisibility(View.VISIBLE);
         heading.setText(registerMode ? R.string.auth_title_register : R.string.auth_title_login);
         subheading.setText(registerMode ? R.string.auth_subtitle_register : R.string.auth_subtitle_login);
         nameLayout.setVisibility(registerMode ? View.VISIBLE : View.GONE);
@@ -143,34 +221,240 @@ public class AuthActivity extends AppCompatActivity {
         }
 
         setLoading(true);
-        FirebaseAuthVolleyClient.AuthCallback callback = new FirebaseAuthVolleyClient.AuthCallback() {
-            @Override
-            public void onSuccess(AuthSession.User user) {
-                if (isFinishing() || isDestroyed()) return;
-                AuthSession.saveLogin(AuthActivity.this, user);
-                cloudSync.syncOnLogin(user, (synced, syncMsg) -> {
+        if (registerMode) {
+            authClient.signUp(name, email, password, remember, new FirebaseAuthVolleyClient.AuthCallback() {
+                @Override
+                public void onSuccess(AuthSession.User user) {
+                    if (isFinishing() || isDestroyed()) return;
+                    // Send verification email right away; do not save login until verified.
+                    authClient.sendEmailVerification(user.idToken, new FirebaseAuthVolleyClient.SimpleCallback() {
+                        @Override
+                        public void onSuccess() {
+                            if (isFinishing() || isDestroyed()) return;
+                            setLoading(false);
+                            enterVerificationMode(user, true,
+                                    getString(R.string.auth_verify_sent_initial), false, true);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            setLoading(false);
+                            enterVerificationMode(user, true, message, true, false);
+                        }
+                    });
+                }
+
+                @Override
+                public void onError(String message) {
                     if (isFinishing() || isDestroyed()) return;
                     setLoading(false);
-                    Toast.makeText(AuthActivity.this,
-                            registerMode ? R.string.auth_register_success : R.string.auth_login_success,
-                            Toast.LENGTH_SHORT).show();
-                    setResult(RESULT_OK);
-                    proceedToApp();
+                    showError(message);
+                }
+            });
+        } else {
+            authClient.signIn(email, password, remember, new FirebaseAuthVolleyClient.AuthCallback() {
+                @Override
+                public void onSuccess(AuthSession.User user) {
+                    if (isFinishing() || isDestroyed()) return;
+                    authClient.checkEmailVerified(user.idToken, new FirebaseAuthVolleyClient.VerificationCallback() {
+                        @Override
+                        public void onResult(boolean emailVerified) {
+                            if (isFinishing() || isDestroyed()) return;
+                            if (emailVerified) {
+                                completeVerifiedLogin(user, false);
+                            } else {
+                                setLoading(false);
+                                enterVerificationMode(user, false, null, false, false);
+                            }
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            setLoading(false);
+                            showError(message);
+                        }
+                    });
+                }
+
+                @Override
+                public void onError(String message) {
+                    if (isFinishing() || isDestroyed()) return;
+                    setLoading(false);
+                    showError(message);
+                }
+            });
+        }
+    }
+
+    private void enterVerificationMode(AuthSession.User user, boolean fromRegister,
+                                       String statusMessage, boolean isError, boolean startCooldown) {
+        pendingUser = user;
+        pendingFromRegister = fromRegister;
+        hideKeyboard();
+        hideError();
+        if (statusMessage != null && !statusMessage.isEmpty()) {
+            showVerifyStatus(statusMessage, isError);
+        } else {
+            verifyStatusView.setVisibility(View.GONE);
+        }
+        if (startCooldown) {
+            startResendCooldown();
+        } else {
+            cancelResendTimer();
+        }
+        renderMode();
+    }
+
+    private void exitVerificationMode() {
+        if (verifyBusy) return;
+        cancelResendTimer();
+        pendingUser = null;
+        verifyStatusView.setVisibility(View.GONE);
+        renderMode();
+        emailInput.requestFocus();
+        if (emailInput.getText() != null) {
+            emailInput.setSelection(emailInput.getText().length());
+        }
+    }
+
+    private void verifyAndContinue() {
+        if (pendingUser == null || verifyBusy) return;
+        setVerifyBusy(true);
+        verifyStatusView.setVisibility(View.GONE);
+        final AuthSession.User candidate = pendingUser;
+        authClient.checkEmailVerified(candidate.idToken, new FirebaseAuthVolleyClient.VerificationCallback() {
+            @Override
+            public void onResult(boolean emailVerified) {
+                if (isFinishing() || isDestroyed()) return;
+                if (!emailVerified) {
+                    setVerifyBusy(false);
+                    showVerifyStatus(getString(R.string.auth_verify_not_yet), true);
+                    return;
+                }
+                // Refresh ID token so the verified claim is updated before Firestore sync.
+                authClient.refreshIdToken(candidate, new FirebaseAuthVolleyClient.AuthCallback() {
+                    @Override
+                    public void onSuccess(AuthSession.User refreshed) {
+                        if (isFinishing() || isDestroyed()) return;
+                        completeVerifiedLogin(refreshed, pendingFromRegister);
+                    }
+
+                    @Override
+                    public void onError(String ignored) {
+                        if (isFinishing() || isDestroyed()) return;
+                        completeVerifiedLogin(candidate, pendingFromRegister);
+                    }
                 });
             }
 
             @Override
             public void onError(String message) {
                 if (isFinishing() || isDestroyed()) return;
-                setLoading(false);
-                showError(message);
+                setVerifyBusy(false);
+                showVerifyStatus(message, true);
             }
-        };
+        });
+    }
 
-        if (registerMode) {
-            authClient.signUp(name, email, password, remember, callback);
-        } else {
-            authClient.signIn(email, password, remember, callback);
+    private void resendVerificationEmail() {
+        if (pendingUser == null || verifyBusy || resendCooldownSec > 0) return;
+        setVerifyBusy(true);
+        verifyStatusView.setVisibility(View.GONE);
+        authClient.sendEmailVerification(pendingUser.idToken, new FirebaseAuthVolleyClient.SimpleCallback() {
+            @Override
+            public void onSuccess() {
+                if (isFinishing() || isDestroyed()) return;
+                setVerifyBusy(false);
+                showVerifyStatus(getString(R.string.auth_verify_sent_ok), false);
+                startResendCooldown();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                setVerifyBusy(false);
+                showVerifyStatus(message, true);
+            }
+        });
+    }
+
+    private void completeVerifiedLogin(AuthSession.User user, boolean fromRegister) {
+        AuthSession.saveLogin(this, user);
+        cloudSync.syncOnLogin(user, (synced, syncMsg) -> {
+            if (isFinishing() || isDestroyed()) return;
+            setLoading(false);
+            setVerifyBusy(false);
+            cancelResendTimer();
+            Toast.makeText(AuthActivity.this,
+                    fromRegister ? R.string.auth_register_success : R.string.auth_login_success,
+                    Toast.LENGTH_SHORT).show();
+            setResult(RESULT_OK);
+            proceedToApp();
+        });
+    }
+
+    private void startResendCooldown() {
+        cancelResendTimer();
+        resendCooldownSec = (int) (RESEND_COOLDOWN_MS / 1000L);
+        updateResendButtonState();
+        resendTimer = new CountDownTimer(RESEND_COOLDOWN_MS, 1000L) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                resendCooldownSec = Math.max(1, (int) ((millisUntilFinished + 999L) / 1000L));
+                updateResendButtonState();
+            }
+
+            @Override
+            public void onFinish() {
+                resendCooldownSec = 0;
+                resendTimer = null;
+                updateResendButtonState();
+            }
+        }.start();
+    }
+
+    private void cancelResendTimer() {
+        if (resendTimer != null) {
+            resendTimer.cancel();
+            resendTimer = null;
+        }
+        resendCooldownSec = 0;
+        if (verifyResendBtn != null) {
+            updateResendButtonState();
+        }
+    }
+
+    private void updateResendButtonState() {
+        boolean canResend = !verifyBusy && resendCooldownSec <= 0;
+        verifyResendBtn.setEnabled(canResend);
+        verifyResendBtn.setAlpha(canResend ? 1f : 0.6f);
+        verifyResendBtn.setText(resendCooldownSec > 0
+                ? getString(R.string.auth_verify_resend_wait, resendCooldownSec)
+                : getString(R.string.auth_verify_resend_btn));
+    }
+
+    private void setVerifyBusy(boolean busy) {
+        verifyBusy = busy;
+        verifyCheckBtn.setEnabled(!busy);
+        verifyChangeEmailBtn.setEnabled(!busy);
+        verifyLoadingIndicator.setVisibility(busy ? View.VISIBLE : View.GONE);
+        verifyCheckBtn.setText(busy ? "" : getString(R.string.auth_verify_check_btn));
+        updateResendButtonState();
+    }
+
+    private void showVerifyStatus(String message, boolean isError) {
+        verifyStatusView.setText(message);
+        verifyStatusView.setBackgroundColor(Color.parseColor(isError ? "#FFF1F1" : "#ECFDF3"));
+        verifyStatusView.setTextColor(Color.parseColor(isError ? "#C93232" : "#15803D"));
+        verifyStatusView.setVisibility(View.VISIBLE);
+    }
+
+    private void hideKeyboard() {
+        if (rootView != null) {
+            new WindowInsetsControllerCompat(getWindow(), rootView)
+                    .hide(WindowInsetsCompat.Type.ime());
         }
     }
 

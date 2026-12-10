@@ -40,6 +40,13 @@ public final class FirebaseAuthVolleyClient {
         void onError(String message);
     }
 
+    public interface VerificationCallback {
+        void onResult(boolean emailVerified);
+        void onError(String message);
+    }
+
+    private static final String LOCALE_VI = "vi";
+
     private final RequestQueue queue;
     private final String apiKey;
 
@@ -161,9 +168,73 @@ public final class FirebaseAuthVolleyClient {
         } catch (JSONException ignored) { }
 
         String url = IDENTITY_BASE + "sendOobCode?key=" + apiKey;
-        enqueueJsonPost(url, body,
+        enqueueJsonPost(url, body, vietnameseLocaleHeaders(),
                 response -> callback.onSuccess(),
                 error -> callback.onError(mapVolleyError(error)));
+    }
+
+    public void sendEmailVerification(String idToken, SimpleCallback callback) {
+        if (!hasApiKey()) {
+            callback.onError(missingKeyMessage());
+            return;
+        }
+        if (idToken == null || idToken.trim().isEmpty()) {
+            callback.onError("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+            return;
+        }
+        JSONObject body = new JSONObject();
+        try {
+            body.put("requestType", "VERIFY_EMAIL");
+            body.put("idToken", idToken.trim());
+        } catch (JSONException ignored) { }
+
+        String url = IDENTITY_BASE + "sendOobCode?key=" + apiKey;
+        enqueueJsonPost(url, body, vietnameseLocaleHeaders(),
+                response -> callback.onSuccess(),
+                error -> callback.onError(mapVolleyError(error)));
+    }
+
+    public void checkEmailVerified(String idToken, VerificationCallback callback) {
+        if (!hasApiKey()) {
+            callback.onError(missingKeyMessage());
+            return;
+        }
+        if (idToken == null || idToken.trim().isEmpty()) {
+            callback.onError("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+            return;
+        }
+        JSONObject body = new JSONObject();
+        try {
+            body.put("idToken", idToken.trim());
+        } catch (JSONException ignored) { }
+
+        String url = IDENTITY_BASE + "lookup?key=" + apiKey;
+        enqueueJsonPost(url, body, null,
+                response -> callback.onResult(parseEmailVerified(response)),
+                error -> callback.onError(mapVolleyError(error)));
+    }
+
+    static boolean parseEmailVerified(JSONObject response) {
+        if (response == null) return false;
+        org.json.JSONArray users = response.optJSONArray("users");
+        if (users != null && users.length() > 0) {
+            JSONObject first = users.optJSONObject(0);
+            if (first != null) {
+                return first.optBoolean("emailVerified", false);
+            }
+        }
+        return parseEmailVerifiedRaw(response.toString());
+    }
+
+    static boolean parseEmailVerifiedRaw(String rawJson) {
+        if (rawJson == null || rawJson.isEmpty()) return false;
+        return rawJson.replaceAll("\\s+", "").contains("\"emailVerified\":true");
+    }
+
+    private static Map<String, String> vietnameseLocaleHeaders() {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("X-Firebase-Locale", LOCALE_VI);
+        return headers;
     }
 
     public void refreshIdToken(AuthSession.User current, AuthCallback callback) {
@@ -201,8 +272,26 @@ public final class FirebaseAuthVolleyClient {
             JSONObject body,
             com.android.volley.Response.Listener<JSONObject> onSuccess,
             com.android.volley.Response.ErrorListener onError) {
+        enqueueJsonPost(url, body, null, onSuccess, onError);
+    }
+
+    private void enqueueJsonPost(
+            String url,
+            JSONObject body,
+            Map<String, String> extraHeaders,
+            com.android.volley.Response.Listener<JSONObject> onSuccess,
+            com.android.volley.Response.ErrorListener onError) {
         JsonObjectRequest request = new JsonObjectRequest(
-                Request.Method.POST, url, body, onSuccess, onError);
+                Request.Method.POST, url, body, onSuccess, onError) {
+            @Override
+            public Map<String, String> getHeaders() {
+                Map<String, String> headers = new HashMap<>();
+                if (extraHeaders != null) {
+                    headers.putAll(extraHeaders);
+                }
+                return headers;
+            }
+        };
         request.setRetryPolicy(new DefaultRetryPolicy(15_000, 1, 1.0f));
         queue.add(request);
     }

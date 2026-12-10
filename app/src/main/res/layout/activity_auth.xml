@@ -75,6 +75,13 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
+                <!-- Login / Register Form Panel -->
+                <LinearLayout
+                    android:id="@+id/auth_form_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/auth_name_layout"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -277,6 +284,120 @@
                         android:textColor="#5E6FF3"
                         android:textSize="13sp"
                         android:textStyle="bold" />
+                </LinearLayout>
+                </LinearLayout>
+
+                <!-- Email Verification Panel (shown until Firebase confirms emailVerified=true) -->
+                <LinearLayout
+                    android:id="@+id/auth_verify_panel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <FrameLayout
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:background="@drawable/bg_profile_hero">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_mail_verify"
+                            app:tint="#5E6FF3" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/auth_verify_desc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/auth_verify_desc_register"
+                        android:textColor="#525D7A"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:id="@+id/auth_verify_email"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_profile_badge"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="10dp"
+                        android:textColor="#191D3D"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/auth_verify_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="#FFF1F1"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp"
+                        android:textColor="#C93232"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/auth_verify_check_btn"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:text="@string/auth_verify_check_btn"
+                            android:textAllCaps="false"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="#5E6FF3"
+                            app:cornerRadius="14dp" />
+
+                        <com.google.android.material.progressindicator.CircularProgressIndicator
+                            android:id="@+id/auth_verify_loading"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:indeterminate="true"
+                            android:visibility="gone"
+                            app:indicatorColor="#FFFFFF"
+                            app:indicatorSize="24dp"
+                            app:trackThickness="3dp" />
+                    </FrameLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/auth_verify_resend_btn"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/auth_verify_resend_btn"
+                        android:textAllCaps="false"
+                        android:textColor="#5E6FF3"
+                        android:textSize="14sp"
+                        app:cornerRadius="14dp"
+                        app:strokeColor="#D5DCFA" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/auth_verify_change_email_btn"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/auth_verify_change_email"
+                        android:textAllCaps="false"
+                        android:textColor="#68728F"
+                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
