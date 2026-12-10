@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_tab_assignments">Bài tập</string>
+    <string name="study_tab_sessions">Phiên học</string>
+    <string name="study_add_assignment">Thêm bài tập</string>
+    <string name="assignment_plus" translatable="false">+</string>
+    <string name="assignment_more_glyph" translatable="false">⋮</string>
+    <string name="study_sessions_placeholder_title">Phiên học &amp; Pomodoro</string>
+    <string name="study_sessions_placeholder_desc">Khu vực đồng hồ tập trung và Pomodoro sẽ được triển khai ở bước tiếp theo.</string>
+
+    <string name="assignment_all_subjects">Tất cả môn học</string>
+    <string name="assignment_select_subject">Chọn môn học</string>
+    <string name="assignment_subject_archived">%1$s (đã lưu trữ)</string>
+    <string name="assignment_manage_subjects">Quản lý môn học</string>
+
+    <string name="assignment_filter_all">Tất cả</string>
+    <string name="assignment_filter_todo">Chưa làm</string>
+    <string name="assignment_filter_in_progress">Đang làm</string>
+    <string name="assignment_filter_done">Hoàn thành</string>
+    <string name="assignment_filter_upcoming">Sắp đến hạn</string>
+    <string name="assignment_filter_overdue">Quá hạn</string>
+
+    <string name="assignment_summary_counts">%1$d chưa xong · %2$d quá hạn · %3$d hoàn thành</string>
+    <string name="assignment_loading">Đang tải danh sách bài tập…</string>
+    <string name="assignment_load_error">Chưa tải được danh sách bài tập. Chạm để thử lại.</string>
+    <string name="assignment_empty_no_subjects">Chưa có môn học nào. Hãy thêm môn học trước khi tạo bài tập.</string>
+    <string name="assignment_empty_all">Chưa có bài tập nào. Bấm + để thêm bài tập mới.</string>
+    <string name="assignment_empty_filtered">Không có bài tập nào phù hợp bộ lọc hiện tại.</string>
+
+    <string name="assignment_priority_low">Thấp</string>
+    <string name="assignment_priority_medium">Trung bình</string>
+    <string name="assignment_priority_high">Cao</string>
+
+    <string name="assignment_status_todo">Chưa làm</string>
+    <string name="assignment_status_in_progress">Đang làm</string>
+    <string name="assignment_status_done">Hoàn thành</string>
+
+    <string name="assignment_due_none">Không đặt hạn nộp</string>
+    <string name="assignment_due_overdue">Quá hạn · %1$s</string>
+    <string name="assignment_due_today">Hôm nay · %1$s</string>
+    <string name="assignment_due_tomorrow">Ngày mai · %1$s</string>
+    <string name="assignment_due_date">%1$s</string>
+
+    <string name="assignment_remind_none">Không nhắc</string>
+    <string name="assignment_remind_at_due">Đúng hạn nộp</string>
+    <string name="assignment_remind_minutes">Trước %1$d phút</string>
+    <string name="assignment_remind_1h">Trước 1 giờ</string>
+    <string name="assignment_remind_2h">Trước 2 giờ</string>
+    <string name="assignment_remind_1d">Trước 1 ngày</string>
+    <string name="assignment_remind_summary">Nhắc: %1$s</string>
+    <string name="assignment_remind_requires_due">Đặt ngày và giờ hạn nộp để bật nhắc hạn.</string>
+
+    <string name="assignment_more_actions">Tùy chọn bài tập</string>
+    <string name="assignment_toggle_done_cd">Đánh dấu hoàn thành %1$s</string>
+    <string name="assignment_action_mark_todo">Chuyển sang Chưa làm</string>
+    <string name="assignment_action_mark_in_progress">Chuyển sang Đang làm</string>
+    <string name="assignment_action_mark_done">Đánh dấu Hoàn thành</string>
+    <string name="assignment_action_edit">Sửa bài tập</string>
+    <string name="assignment_action_delete">Xóa bài tập</string>
+
+    <string name="assignment_delete_title">Xóa bài tập?</string>
+    <string name="assignment_delete_message">Bạn có chắc muốn xóa \"%1$s\"? Thao tác này không thể hoàn tác.</string>
+    <string name="assignment_delete_confirm">Xóa</string>
+    <string name="assignment_cancel">Hủy</string>
+    <string name="assignment_deleted">Đã xóa bài tập</string>
+    <string name="assignment_saved">Đã lưu bài tập</string>
+
+    <string name="assignment_add_title">Thêm bài tập</string>
+    <string name="assignment_edit_title">Sửa bài tập</string>
+    <string name="assignment_label_subject">Môn học *</string>
+    <string name="assignment_label_title">Tên bài tập *</string>
+    <string name="assignment_hint_title">Ví dụ: Báo cáo chương 3</string>
+    <string name="assignment_label_description">Ghi chú / mô tả</string>
+    <string name="assignment_hint_description">Nội dung cần làm hoặc yêu cầu nộp bài (tùy chọn)</string>
+    <string name="assignment_label_priority">Mức độ ưu tiên</string>
+    <string name="assignment_label_status">Trạng thái</string>
+    <string name="assignment_label_due">Hạn nộp (tùy chọn)</string>
+    <string name="assignment_pick_date">Chọn ngày</string>
+    <string name="assignment_pick_time">Chọn giờ</string>
+    <string name="assignment_clear_due">Xóa hạn nộp</string>
+    <string name="assignment_label_reminder">Nhắc trước hạn</string>
+    <string name="assignment_save">Lưu bài tập</string>
+    <string name="assignment_saving">Đang lưu…</string>
+    <string name="assignment_not_found">Bài tập không còn tồn tại.</string>
+    <string name="assignment_no_subject_warning">Chưa có môn học đang hoạt động. Bấm \"Quản lý môn học\" để tạo môn trước.</string>
+    <string name="assignment_zone_note">Múi giờ hiển thị: %1$s</string>
+
+    <string name="assignment_notification_channel_name">Nhắc hạn bài tập</string>
+    <string name="assignment_notification_channel_desc">Thông báo trước hạn nộp bài tập đã đặt lịch nhắc</string>
+    <string name="assignment_notification_title">Sắp đến hạn: %1$s</string>
+    <string name="assignment_notification_body">%1$s · Hạn nộp %2$s</string>
+</resources>

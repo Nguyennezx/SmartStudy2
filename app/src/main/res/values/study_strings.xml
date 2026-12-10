@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_today_progress_title">Mục tiêu học hôm nay</string>
+    <string name="study_today_progress_value">%1$s / %2$s</string>
+    <string name="study_open_settings">Cài đặt</string>
+    <string name="study_loading">Đang tải phiên học…</string>
+    <string name="study_load_error">Chưa tải được dữ liệu phiên học. Chạm để thử lại.</string>
+
+    <string name="study_setup_title">Bắt đầu phiên học mới</string>
+    <string name="study_label_subject">Môn học (tùy chọn)</string>
+    <string name="study_subject_general">Tự học (không chọn môn)</string>
+    <string name="study_select_subject">Chọn môn học</string>
+    <string name="study_manage_subjects">Quản lý môn học</string>
+    <string name="study_no_subjects_warning">Chưa có môn học đang hoạt động. Bấm \"Quản lý môn học\" để tạo môn trước.</string>
+    <string name="study_label_mode">Chế độ học</string>
+    <string name="study_mode_pomodoro">Pomodoro</string>
+    <string name="study_mode_free">Tự do</string>
+    <string name="study_label_goal">Mục tiêu phiên học (tùy chọn)</string>
+    <string name="study_hint_goal">Ví dụ: Làm xong 5 bài tập chương 2</string>
+    <string name="study_hint_planned_minutes">25</string>
+    <string name="study_pomodoro_summary">Pomodoro mặc định: %1$d phút học · %2$d phút nghỉ ngắn · %3$d phút nghỉ dài (sau %4$d chu kỳ).</string>
+    <string name="study_free_summary">Chế độ tự do: đếm thời gian học thực tế liên tục tới khi bạn hoàn thành.</string>
+    <string name="study_start_button">Bắt đầu phiên học</string>
+
+    <string name="study_phase_focus">Đang tập trung</string>
+    <string name="study_phase_short_break">Nghỉ ngắn</string>
+    <string name="study_phase_long_break">Nghỉ dài</string>
+    <string name="study_phase_free">Học tự do</string>
+    <string name="study_status_paused_badge">Đã tạm dừng</string>
+    <string name="study_active_no_goal">Không đặt mục tiêu cụ thể</string>
+    <string name="study_focus_accumulated">Đã tập trung: %1$s</string>
+    <string name="study_blocks_completed">Đã xong %1$d chu kỳ tập trung</string>
+    <string name="study_belt_placeholder">Đai lưng: Chưa kết nối (dữ liệu tư thế sẽ tự động ghép khi kết nối)</string>
+    <string name="study_recovered_notice">Phiên học trước đã được khôi phục ở trạng thái Tạm dừng để bảo toàn số liệu.</string>
+
+    <string name="study_btn_pause">Tạm dừng</string>
+    <string name="study_btn_resume">Tiếp tục</string>
+    <string name="study_btn_skip_break">Bỏ qua nghỉ</string>
+    <string name="study_btn_finish">Kết thúc</string>
+    <string name="study_btn_cancel">Hủy phiên</string>
+
+    <string name="study_finish_dialog_title">Kết thúc phiên học?</string>
+    <string name="study_finish_dialog_message">Lưu phiên học môn %1$s với thời gian tập trung thực tế %2$s?</string>
+    <string name="study_finish_dialog_confirm">Hoàn thành &amp; Lưu</string>
+    <string name="study_cancel_dialog_title">Hủy phiên học?</string>
+    <string name="study_cancel_dialog_message">Phiên học hiện tại sẽ được đánh dấu là Đã hủy và giữ lại thời gian đã tập trung (%1$s).</string>
+    <string name="study_cancel_dialog_confirm">Xác nhận hủy</string>
+    <string name="study_dialog_close">Đóng</string>
+    <string name="study_session_saved_completed">Đã hoàn thành và lưu phiên học.</string>
+    <string name="study_session_saved_cancelled">Đã hủy phiên học.</string>
+
+    <string name="study_recent_title">Phiên học gần đây</string>
+    <string name="study_recent_empty">Chưa có phiên học nào hoàn thành.</string>
+    <string name="study_recent_item_meta">%1$s · Tập trung %2$s · %3$s</string>
+    <string name="study_status_completed">Hoàn thành</string>
+    <string name="study_status_cancelled">Đã hủy</string>
+    <string name="study_status_interrupted">Gián đoạn</string>
+
+    <string name="study_settings_title">Cài đặt Pomodoro &amp; Mục tiêu</string>
+    <string name="study_settings_focus_label">Thời gian tập trung (1 – 240 phút)</string>
+    <string name="study_settings_short_break_label">Thời gian nghỉ ngắn (1 – 60 phút)</string>
+    <string name="study_settings_long_break_label">Thời gian nghỉ dài (1 – 120 phút)</string>
+    <string name="study_settings_cycles_label">Số chu kỳ trước nghỉ dài (1 – 12)</string>
+    <string name="study_settings_daily_goal_label">Mục tiêu học mỗi ngày (1 – 1440 phút)</string>
+    <string name="study_settings_reset_default">Khôi phục mặc định</string>
+    <string name="study_settings_save">Lưu cài đặt</string>
+    <string name="study_settings_saved">Đã lưu cài đặt học tập</string>
+    <string name="study_settings_note">Các thay đổi áp dụng ngay cho phiên học mới. Phiên đang chạy giữ nguyên cấu hình lúc bắt đầu.</string>
+
+    <string name="study_tab_focus">Tập trung</string>
+    <string name="study_tab_short_break">Nghỉ ngắn</string>
+    <string name="study_tab_long_break">Nghỉ dài</string>
+    <string name="study_pill_focus">Phiên Tập trung</string>
+    <string name="study_pill_short_break">Nghỉ ngắn</string>
+    <string name="study_pill_long_break">Nghỉ dài</string>
+    <string name="study_pill_free">Học tự do</string>
+    <string name="study_pill_paused">Đang tạm dừng</string>
+    <string name="study_btn_start_short">Bắt đầu</string>
+    <string name="study_options_title">Tùy chọn phiên học</string>
+    <string name="study_quote_1">“Bí mật của tương lai bạn nằm trong thói quen hằng ngày.”</string>
+    <string name="study_quote_2">“Kỷ luật nhỏ mỗi ngày tạo nên kết quả lớn theo thời gian.”</string>
+    <string name="study_quote_3">“Tập trung vào một việc tại một thời điểm, bạn sẽ đi rất xa.”</string>
+    <string name="study_quote_4">“Không cần hoàn hảo ngay lập tức, chỉ cần bắt đầu và kiên trì.”</string>
+    <string name="study_quote_5">“Mỗi 25 phút tập trung là một bước tiến vững chắc cho mục tiêu.”</string>
+    <string name="study_page_prev">Trước</string>
+    <string name="study_page_next">Sau</string>
+    <string name="study_page_indicator">Trang %1$d / %2$d</string>
+</resources>

@@ -1,16 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     tools:context=".study.StudyFragment">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:text="@string/nav_study"
-        android:textColor="@color/header_title"
-        android:textSize="24sp" />
+        android:layout_height="wrap_content"
+        android:minHeight="56dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
 
-</FrameLayout>
+        <TextView
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="@string/nav_study"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:textColor="@color/header_title" />
+
+        <TextView
+            android:id="@+id/study_add_assignment"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:text="@string/assignment_plus"
+            android:textSize="28sp"
+            android:gravity="center"
+            android:textColor="@color/white"
+            android:background="@drawable/bg_calendar_selected"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/study_add_assignment"
+            android:tooltipText="@string/study_add_assignment" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="8dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:background="@drawable/bg_calendar_outline">
+
+        <TextView
+            android:id="@+id/study_tab_assignments"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="@drawable/bg_calendar_segment"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/study_tab_assignments"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="@color/header_icon" />
+
+        <TextView
+            android:id="@+id/study_tab_sessions"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="@drawable/bg_calendar_segment"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/study_tab_sessions"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="@color/header_icon" />
+
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/study_assignments_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <FrameLayout
+        android:id="@+id/study_sessions_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
+
+</LinearLayout>

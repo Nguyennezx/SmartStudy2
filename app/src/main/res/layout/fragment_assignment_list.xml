@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_calendar_outline">
+
+        <Spinner
+            android:id="@+id/assignment_subject_filter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:saveEnabled="false" />
+
+    </FrameLayout>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:paddingHorizontal="16dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:background="@drawable/bg_calendar_outline">
+
+            <TextView
+                android:id="@+id/assignment_filter_all"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:paddingHorizontal="14dp"
+                android:gravity="center"
+                android:background="@drawable/bg_calendar_segment"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/assignment_filter_all"
+                android:textSize="13sp"
+                android:textColor="@color/header_icon" />
+
+            <TextView
+                android:id="@+id/assignment_filter_todo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:paddingHorizontal="14dp"
+                android:gravity="center"
+                android:background="@drawable/bg_calendar_segment"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/assignment_filter_todo"
+                android:textSize="13sp"
+                android:textColor="@color/header_icon" />
+
+            <TextView
+                android:id="@+id/assignment_filter_in_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:paddingHorizontal="14dp"
+                android:gravity="center"
+                android:background="@drawable/bg_calendar_segment"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/assignment_filter_in_progress"
+                android:textSize="13sp"
+                android:textColor="@color/header_icon" />
+
+            <TextView
+                android:id="@+id/assignment_filter_done"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:paddingHorizontal="14dp"
+                android:gravity="center"
+                android:background="@drawable/bg_calendar_segment"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/assignment_filter_done"
+                android:textSize="13sp"
+                android:textColor="@color/header_icon" />
+
+            <TextView
+                android:id="@+id/assignment_filter_upcoming"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:paddingHorizontal="14dp"
+                android:gravity="center"
+                android:background="@drawable/bg_calendar_segment"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/assignment_filter_upcoming"
+                android:textSize="13sp"
+                android:textColor="@color/header_icon" />
+
+            <TextView
+                android:id="@+id/assignment_filter_overdue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="44dp"
+                android:paddingHorizontal="14dp"
+                android:gravity="center"
+                android:background="@drawable/bg_calendar_segment"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/assignment_filter_overdue"
+                android:textSize="13sp"
+                android:textColor="@color/header_icon" />
+
+        </LinearLayout>
+
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/assignment_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="6dp"
+        android:textSize="13sp"
+        android:textColor="@color/header_subtitle" />
+
+    <LinearLayout
+        android:id="@+id/assignment_status_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="20dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/assignment_status_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:accessibilityLiveRegion="polite"
+            android:textSize="14sp"
+            android:textColor="@color/header_icon" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/assignment_empty_action"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="48dp"
+            android:text="@string/study_add_assignment"
+            android:textAllCaps="false"
+            android:backgroundTint="@color/PeriwinkleBlue"
+            android:textColor="@color/white"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <ListView
+        android:id="@+id/assignment_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="20dp"
+        android:clipToPadding="false"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="10dp" />
+
+</LinearLayout>
