@@ -42,6 +42,15 @@
             android:exported="false" />
 
         <receiver
+            android:name=".study.reminder.PomodoroAlarmReceiver"
+            android:exported="false" />
+
+        <activity
+            android:name=".notifications.NotificationInboxActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SmartStudy.Subject" />
+
+        <receiver
             android:name=".schedule.reminder.ScheduleRestoreReceiver"
             android:exported="false">
 

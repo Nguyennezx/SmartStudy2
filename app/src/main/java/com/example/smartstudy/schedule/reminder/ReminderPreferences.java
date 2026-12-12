@@ -2,6 +2,7 @@ package com.example.smartstudy.schedule.reminder;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.example.smartstudy.notifications.NotificationInbox;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -11,9 +12,15 @@ import java.util.Set;
 /** SharedPreferences theo chương 5: chỉ giữ trạng thái chạy, SQLite vẫn là nguồn lịch chính. */
 final class ReminderPreferences {
     private final SharedPreferences preferences;
+    private final String owner;
 
     ReminderPreferences(Context context) {
+        this(context, NotificationInbox.owner(context));
+    }
+
+    ReminderPreferences(Context context, String owner) {
         preferences = context.getSharedPreferences("schedule_reminders_runtime", Context.MODE_PRIVATE);
+        this.owner = owner;
     }
 
     Set<String> knownIds() {
@@ -27,7 +34,7 @@ final class ReminderPreferences {
     }
 
     Set<String> delivered(long id) {
-        return new HashSet<>(preferences.getStringSet("delivered:" + id, new HashSet<>()));
+        return new HashSet<>(preferences.getStringSet(deliveredKey(id), new HashSet<>()));
     }
 
     void markDelivered(ReminderPlan plan) {
@@ -39,7 +46,7 @@ final class ReminderPreferences {
         while (sorted.size() > 256) {
             sorted.remove(0);
         }
-        if (!preferences.edit().putStringSet("delivered:" + plan.schedule.getId(),
+        if (!preferences.edit().putStringSet(deliveredKey(plan.schedule.getId()),
                 new HashSet<>(sorted)).commit()) {
             throw new IllegalStateException("Không lưu được trạng thái đã nhắc.");
         }
@@ -50,8 +57,10 @@ final class ReminderPreferences {
     }
 
     void remove(long id) {
-        preferences.edit().remove("delivered:" + id).commit();
+        preferences.edit().remove(deliveredKey(id)).commit();
     }
+
+    private String deliveredKey(long id) { return "delivered:" + owner + ":" + id; }
 
     boolean hasAskedPermission() {
         return preferences.getBoolean("asked_notifications", false);

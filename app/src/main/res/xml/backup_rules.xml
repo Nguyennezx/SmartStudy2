@@ -7,6 +7,8 @@
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="import_connection.xml" />
+    <exclude domain="sharedpref" path="pomodoro_alarms.xml" />
+    <exclude domain="database" path="smartstudy_notifications.db" />
     <!--
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>

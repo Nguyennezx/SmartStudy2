@@ -1,12 +1,15 @@
 package com.example.smartstudy.study.ui;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.ContextThemeWrapper;
 import android.view.HapticFeedbackConstants;
@@ -22,6 +25,8 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -30,10 +35,12 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.smartstudy.R;
+import com.example.smartstudy.schedule.reminder.ReminderCoordinator;
 import com.example.smartstudy.study.data.StudyRules;
 import com.example.smartstudy.study.data.StudySession;
 import com.example.smartstudy.study.data.StudySessionDAO;
 import com.example.smartstudy.study.data.StudySettings;
+import com.example.smartstudy.study.reminder.PomodoroReminders;
 import com.example.smartstudy.subject.data.Subject;
 import com.example.smartstudy.subject.ui.SubjectActivity;
 import com.google.android.material.button.MaterialButton;
@@ -54,6 +61,8 @@ public final class StudySessionFragment extends Fragment {
     private static final String STATE_QUOTE_INDEX = "study_quote_index";
     private static final String STATE_RECENT_PAGE = "study_recent_page";
     private static final int RECENT_PAGE_SIZE = 5;
+    private final ActivityResultLauncher<String> notificationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {});
 
     private static final int COLOR_FOCUS = Color.parseColor("#6C7EE1");
     private static final int COLOR_SHORT_BREAK = Color.parseColor("#5EA2E0");
@@ -334,6 +343,13 @@ public final class StudySessionFragment extends Fragment {
 
         String goal = goalInput.getText().toString();
         viewModel.startSession(subjectId, goal, selectedMode);
+        if (StudySession.MODE_POMODORO.equals(selectedMode) && Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+                && !ReminderCoordinator.hasAskedNotificationPermission(requireContext())) {
+            ReminderCoordinator.markAskedNotificationPermission(requireContext());
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     private void render(StudySessionViewModel.UiState state) {
@@ -362,7 +378,7 @@ public final class StudySessionFragment extends Fragment {
 
         if (state.phaseAlertEvent > lastHandledAlertEvent) {
             lastHandledAlertEvent = state.phaseAlertEvent;
-            playPhaseCue();
+            if (isResumed() && !PomodoroReminders.canPost(requireContext())) playPhaseCue();
         }
 
         boolean isActive = state.activeSession != null;

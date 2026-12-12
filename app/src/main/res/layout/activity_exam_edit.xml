@@ -1,231 +1,281 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/exam_edit_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:id="@+id/exam_edit_root"
-    android:orientation="vertical"
     android:background="@color/white"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+    android:orientation="vertical">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingHorizontal="12dp"
         android:paddingVertical="8dp">
+
         <ImageButton
+            android:id="@+id/exam_back"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:id="@+id/exam_back"
-            android:src="@drawable/ic_subject_back"
-            android:padding="12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/subject_back"
-            android:background="?attr/selectableItemBackgroundBorderless" />
+            android:padding="12dp"
+            android:src="@drawable/ic_subject_back" />
 
         <TextView
+            android:id="@+id/exam_page_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:id="@+id/exam_page_title"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:textStyle="bold"
-            android:textSize="23sp"
+            android:text="@string/exam_add_title"
             android:textColor="@color/header_title"
-            android:text="@string/exam_add_title" />
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
     </LinearLayout>
 
     <TextView
+        android:id="@+id/exam_edit_error"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@+id/exam_edit_error"
-        android:paddingHorizontal="20dp"
         android:accessibilityLiveRegion="polite"
-        android:visibility="gone"
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/header_icon"
         android:textSize="14sp"
-        android:textColor="@color/header_icon" />
+        android:visibility="gone" />
 
     <ScrollView
+        android:id="@+id/exam_form_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:id="@+id/exam_form_scroll"
         android:layout_weight="1"
         android:fillViewport="true">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingBottom="24dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_subject_card"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/exam_form_info"
+                        android:textColor="@color/header_title"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/exam_manage_subjects"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="0dp"
+                        android:minHeight="48dp"
+                        android:paddingHorizontal="4dp"
+                        android:text="@string/exam_manage_subjects"
+                        android:textColor="@color/PeriwinkleBlue"
+                        android:textSize="12sp" />
+
+                </LinearLayout>
+
+                <TextView
+                    style="@style/ScheduleFormLabel"
+                    android:layout_marginTop="0dp"
+                    android:labelFor="@id/exam_input_subject"
+                    android:text="@string/exam_subject_label" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_calendar_outline">
+
+                    <Spinner
+                        android:id="@+id/exam_input_subject"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp" />
+
+                </FrameLayout>
+
+                <TextView
+                    style="@style/ScheduleFormLabel"
+                    android:text="@string/exam_title_label" />
+
+                <EditText
+                    android:id="@+id/exam_input_title"
+                    style="@style/ScheduleFormInput"
+                    android:hint="@string/exam_title_hint"
+                    android:inputType="textCapSentences"
+                    android:maxLength="200" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_subject_card"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/exam_form_timing"
+                    android:textColor="@color/header_title"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/ScheduleFormLabel"
+                    android:labelFor="@id/exam_input_date"
+                    android:text="@string/exam_date_label" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/exam_input_date"
+                    style="@style/ScheduleFormPicker"
+                    android:gravity="start|center_vertical"
+                    android:paddingHorizontal="12dp"
+                    android:textAllCaps="false"
+                    app:icon="@drawable/ic_subject_semester"
+                    app:iconGravity="start" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/ScheduleFormLabel"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:labelFor="@id/exam_input_time"
+                        android:text="@string/exam_time_label" />
+
+                    <TextView
+                        style="@style/ScheduleFormLabel"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:labelFor="@id/exam_input_duration"
+                        android:text="@string/exam_duration_label" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/exam_input_time"
+                        style="@style/ScheduleFormPicker"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="start|center_vertical"
+                        android:paddingHorizontal="12dp"
+                        android:textAllCaps="false"
+                        app:icon="@drawable/ic_form_clock"
+                        app:iconGravity="start" />
+
+                    <EditText
+                        android:id="@+id/exam_input_duration"
+                        style="@style/ScheduleFormInput"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:inputType="number"
+                        android:maxLength="4" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="6dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon"
-                android:text="@string/exam_subject_label" />
-
-            <Spinner
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/exam_input_subject"
-                android:minHeight="48dp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/exam_manage_subjects"
-                android:minHeight="48dp"
-                android:gravity="end|center_vertical"
-                android:clickable="true"
-                android:focusable="true"
-                android:textSize="14sp"
-                android:textColor="@color/PeriwinkleBlue"
-                android:text="@string/exam_manage_subjects" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="6dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon"
-                android:text="@string/exam_title_label" />
-
-            <EditText
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/exam_input_title"
-                android:hint="@string/exam_title_hint"
-                android:inputType="textCapSentences"
-                android:maxLength="200"
-                android:minHeight="48dp"
-                android:textSize="16sp"
-                android:textColor="@color/header_title" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="6dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon"
-                android:text="@string/exam_date_label" />
-
-            <Button
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/exam_input_date"
-                android:minHeight="48dp"
-                android:textAllCaps="false" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="6dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon"
-                android:text="@string/exam_time_label" />
-
-            <Button
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/exam_input_time"
-                android:minHeight="48dp"
-                android:textAllCaps="false" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="6dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon"
-                android:text="@string/exam_duration_label" />
-
-            <EditText
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/exam_input_duration"
-                android:inputType="number"
-                android:hint="90"
-                android:maxLength="4"
-                android:minHeight="48dp"
-                android:textSize="16sp"
-                android:textColor="@color/header_title" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="6dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon"
+                style="@style/ScheduleFormLabel"
                 android:text="@string/exam_location_label" />
 
             <EditText
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
                 android:id="@+id/exam_input_location"
+                style="@style/ScheduleFormInput"
                 android:hint="@string/exam_location_hint"
-                android:inputType="textCapSentences"
-                android:minHeight="48dp"
-                android:textSize="16sp"
-                android:textColor="@color/header_title" />
+                android:inputType="textCapSentences" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="6dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon"
+                style="@style/ScheduleFormLabel"
                 android:text="@string/exam_note_label" />
 
             <EditText
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
                 android:id="@+id/exam_input_note"
+                style="@style/ScheduleFormInput"
+                android:gravity="top|start"
                 android:hint="@string/exam_note_hint"
-                android:inputType="textCapSentences|textMultiLine"
-                android:minHeight="64dp"
-                android:textSize="16sp"
-                android:textColor="@color/header_title" />
+                android:inputType="textCapSentences|textMultiLine" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="6dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon"
+                style="@style/ScheduleFormLabel"
+                android:labelFor="@id/exam_input_reminder"
                 android:text="@string/exam_reminder_label" />
 
-            <Spinner
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/exam_input_reminder"
-                android:minHeight="48dp" />
+                android:background="@drawable/bg_calendar_outline">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/exam_form_zone"
-                android:layout_marginTop="16dp"
-                android:textSize="12sp"
-                android:textColor="@color/header_subtitle" />
+                <Spinner
+                    android:id="@+id/exam_input_reminder"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp" />
+
+            </FrameLayout>
+
         </LinearLayout>
+
     </ScrollView>
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/header_avatar_background" />
+
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/exam_save"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@+id/exam_save"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="8dp"
+        android:backgroundTint="@color/PeriwinkleBlue"
         android:minHeight="48dp"
-        android:layout_marginHorizontal="20dp"
-        android:layout_marginVertical="12dp"
         android:text="@string/exam_save"
         android:textAllCaps="false"
-        android:backgroundTint="@color/PeriwinkleBlue"
-        android:textColor="@color/white" />
+        android:textColor="@color/white"
+        app:cornerRadius="12dp"
+        app:icon="@drawable/ic_form_save"
+        app:iconGravity="textStart"
+        app:iconTint="@color/white" />
+
 </LinearLayout>

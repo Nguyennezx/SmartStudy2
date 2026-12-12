@@ -61,7 +61,8 @@
             android:layout_marginTop="10dp"
             android:layout_marginEnd="12dp"
             android:background="@drawable/bg_notification_dot"
-            android:importantForAccessibility="no" />
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
     </FrameLayout>
 
     <androidx.appcompat.widget.AppCompatImageButton

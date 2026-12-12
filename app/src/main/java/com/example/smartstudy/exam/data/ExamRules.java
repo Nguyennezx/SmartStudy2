@@ -1,6 +1,8 @@
 package com.example.smartstudy.exam.data;
 
+import com.example.smartstudy.schedule.data.ScheduleCalendar;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,6 +11,8 @@ public final class ExamRules {
     public static final int UPCOMING = 0;
     public static final int PAST = 1;
     public static final int CANCELLED = 2;
+
+    public enum UpcomingGroup { TODAY, TOMORROW, THIS_WEEK, NEXT_WEEK, LATER }
 
     private ExamRules() { }
 
@@ -36,13 +40,28 @@ public final class ExamRules {
     }
 
     public static List<Exam> filter(List<Exam> exams, int filter, long now) {
+        return filter(exams, filter, now, null);
+    }
+
+    public static List<Exam> filter(List<Exam> exams, int filter, long now, Long semesterId) {
         List<Exam> result = new ArrayList<>();
         for (Exam exam : exams) {
-            if (matches(exam, filter, now)) result.add(exam);
+            if ((semesterId == null || semesterId.equals(exam.semesterId)) && matches(exam, filter, now)) {
+                result.add(exam);
+            }
         }
         result.sort((left, right) -> Long.compare(left.startsAt, right.startsAt));
         if (filter == PAST) java.util.Collections.reverse(result);
         return result;
+    }
+
+    public static UpcomingGroup upcomingGroup(LocalDate examDate, LocalDate today) {
+        if (!examDate.isAfter(today)) return UpcomingGroup.TODAY;
+        if (examDate.equals(today.plusDays(1))) return UpcomingGroup.TOMORROW;
+        LocalDate nextMonday = ScheduleCalendar.weekStart(today).plusWeeks(1);
+        if (examDate.isBefore(nextMonday)) return UpcomingGroup.THIS_WEEK;
+        if (examDate.isBefore(nextMonday.plusWeeks(1))) return UpcomingGroup.NEXT_WEEK;
+        return UpcomingGroup.LATER;
     }
 
     public static boolean overlaps(Exam left, Exam right) {

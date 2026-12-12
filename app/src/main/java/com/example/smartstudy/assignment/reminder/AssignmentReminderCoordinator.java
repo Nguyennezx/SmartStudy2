@@ -11,6 +11,7 @@ import android.util.Log;
 import com.example.smartstudy.assignment.data.Assignment;
 import com.example.smartstudy.assignment.data.AssignmentDAO;
 import com.example.smartstudy.assignment.data.AssignmentRules;
+import com.example.smartstudy.notifications.NotificationInbox;
 
 import java.time.ZoneId;
 import java.util.Collections;
@@ -63,7 +64,7 @@ public final class AssignmentReminderCoordinator {
                 SharedPreferences prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                 String idStr = String.valueOf(id);
                 prefs.edit()
-                        .remove(PREFIX_DELIVERED + idStr)
+                        .remove(PREFIX_DELIVERED + NotificationInbox.owner(app) + ":" + idStr)
                         .remove(PREFIX_SIGNATURE + idStr)
                         .apply();
             } catch (Exception error) {
@@ -84,10 +85,14 @@ public final class AssignmentReminderCoordinator {
         });
     }
 
-    static void onAlarm(Context context, long id, String key, Runnable completion) {
+    static void onAlarm(Context context, String owner, long id, String key, Runnable completion) {
         Context app = context.getApplicationContext();
         executor.execute(() -> {
             try {
+                if (!NotificationInbox.isCurrentOwner(app, owner)) {
+                    safeSync(app);
+                    return;
+                }
                 if (id <= 0 || key == null || key.isEmpty()) {
                     return;
                 }
@@ -108,12 +113,13 @@ public final class AssignmentReminderCoordinator {
                 }
                 SharedPreferences prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                 String idStr = String.valueOf(id);
-                if (key.equals(prefs.getString(PREFIX_DELIVERED + idStr, ""))) {
+                String ledgerKey = PREFIX_DELIVERED + owner + ":" + idStr;
+                if (key.equals(prefs.getString(ledgerKey, ""))) {
                     return;
                 }
                 ZoneId zone = safeZone(dao.getTimeZoneId());
-                if (AssignmentNotifications.showDeadlineNotification(app, assignment, zone)) {
-                    prefs.edit().putString(PREFIX_DELIVERED + idStr, key).apply();
+                if (AssignmentNotifications.showDeadlineNotification(app, owner, assignment, zone)) {
+                    prefs.edit().putString(ledgerKey, key).apply();
                 }
             } catch (Exception error) {
                 Log.e(TAG, "Lỗi khi phát nhắc hạn bài tập", error);
@@ -132,6 +138,7 @@ public final class AssignmentReminderCoordinator {
     }
 
     private static void sync(Context app) {
+        String owner = NotificationInbox.owner(app);
         AssignmentNotifications.createChannel(app);
         AssignmentDAO dao = new AssignmentDAO(app);
         boolean globallyEnabled = dao.isRemindersEnabled();
@@ -149,20 +156,20 @@ public final class AssignmentReminderCoordinator {
 
             boolean eligible = AssignmentRules.shouldScheduleReminder(assignment, now);
             String key = assignment.reminderKey();
-            boolean alreadyDelivered = key.equals(prefs.getString(PREFIX_DELIVERED + idStr, ""));
+            boolean alreadyDelivered = key.equals(prefs.getString(PREFIX_DELIVERED + owner + ":" + idStr, ""));
             boolean enabled = globallyEnabled && canPost && eligible && !alreadyDelivered;
 
             String signature = key + "/" + assignment.getStatus() + "/"
                     + assignment.getTitle() + "/" + assignment.getSubjectName();
             String oldSignature = prefs.getString(PREFIX_SIGNATURE + idStr, "");
-            if (!enabled || !signature.equals(oldSignature)) {
+            if (!globallyEnabled || !canPost || !signature.equals(oldSignature)) {
                 AssignmentNotifications.cancelForAssignment(app, assignment.getId());
             }
 
             if (enabled) {
                 Long triggerMs = AssignmentRules.computeReminderTriggerMs(assignment);
                 if (triggerMs != null) {
-                    setAlarm(app, assignment.getId(), key, triggerMs, exact);
+                    setAlarm(app, owner, assignment.getId(), key, triggerMs, exact);
                 } else {
                     cancelAlarm(app, assignment.getId());
                 }
@@ -181,7 +188,7 @@ public final class AssignmentReminderCoordinator {
                     AssignmentNotifications.cancelForAssignment(app, parsedId);
                 } catch (NumberFormatException ignored) {
                 }
-                editor.remove(PREFIX_DELIVERED + oldId);
+                editor.remove(PREFIX_DELIVERED + owner + ":" + oldId);
                 editor.remove(PREFIX_SIGNATURE + oldId);
             }
         }
@@ -195,14 +202,15 @@ public final class AssignmentReminderCoordinator {
                 .setData(Uri.parse("smartstudy://assignment-reminder/" + id));
     }
 
-    private static void setAlarm(Context context, long id, String key, long triggerMs, boolean exact) {
+    private static void setAlarm(Context context, String owner, long id, String key, long triggerMs, boolean exact) {
         AlarmManager manager = context.getSystemService(AlarmManager.class);
         if (manager == null) {
             return;
         }
         Intent intent = alarmIntent(context, id)
                 .putExtra(EXTRA_ID, id)
-                .putExtra(EXTRA_KEY, key);
+                .putExtra(EXTRA_KEY, key)
+                .putExtra(NotificationInbox.EXTRA_OWNER, owner);
         PendingIntent pending = PendingIntent.getBroadcast(
                 context,
                 0,

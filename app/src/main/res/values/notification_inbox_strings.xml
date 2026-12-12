@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_empty">Chưa có thông báo</string>
+    <string name="inbox_load_error">Chưa tải được thông báo. Chạm để thử lại.</string>
+    <string name="inbox_unavailable">Thông báo này không còn khả dụng.</string>
+    <string name="inbox_lesson_unavailable">Buổi học này đã thay đổi hoặc không còn trong lịch.</string>
+    <string name="inbox_earlier">Trước đó</string>
+    <string name="inbox_yesterday">Hôm qua</string>
+    <string name="inbox_unread">Chưa đọc</string>
+    <string name="inbox_read">Đã đọc</string>
+    <string name="pomodoro_notification_channel">Phiên học Pomodoro</string>
+    <string name="pomodoro_focus_ended">Hết %1$d phút tập trung</string>
+    <string name="pomodoro_break_starts">Nghỉ %1$d phút nhé.</string>
+    <string name="pomodoro_break_ended">Hết giờ nghỉ</string>
+    <string name="pomodoro_focus_starts">Bạn có thể bắt đầu lượt tập trung tiếp theo.</string>
+</resources>

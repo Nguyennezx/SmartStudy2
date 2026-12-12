@@ -17,10 +17,17 @@ import com.example.smartstudy.R;
 import com.example.smartstudy.auth.AuthSession;
 import com.example.smartstudy.auth.FirestoreCloudSync;
 import com.example.smartstudy.auth.ProfileActivity;
+import com.example.smartstudy.notifications.NotificationInbox;
+import com.example.smartstudy.notifications.NotificationInboxActivity;
+import com.example.smartstudy.schedule.ScheduleFragment;
+import com.example.smartstudy.study.StudyFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
 
+    public static final String EXTRA_INBOX_KIND = "inbox_kind";
+    public static final String EXTRA_INBOX_TARGET = "inbox_target";
+    public static final String EXTRA_INBOX_TARGET_AT = "inbox_target_at";
     private static final String STATE_SELECTED_TAB = "selected_navigation_tab";
     private int selectedTabId = R.id.nav_home;
     private ViewPager viewPager;
@@ -87,13 +94,57 @@ public class MainActivity extends AppCompatActivity {
             profileButton.setOnClickListener(v ->
                     startActivity(new Intent(this, ProfileActivity.class)));
         }
+        findViewById(R.id.button_notifications).setOnClickListener(v ->
+                startActivity(new Intent(this, NotificationInboxActivity.class)));
+        NotificationInbox.changes().observe(this, change -> updateNotificationDot());
+        if (savedInstanceState == null) openInboxDestination(getIntent());
         updateHeaderAccountStatus();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openInboxDestination(intent);
+    }
+
+    private void openInboxDestination(Intent intent) {
+        String kind = intent.getStringExtra(EXTRA_INBOX_KIND);
+        if (NotificationInbox.Kind.LESSON.name().equals(kind)) {
+            Bundle request = new Bundle();
+            request.putLong(ScheduleFragment.REQUEST_OCCURRENCE_ID, intent.getLongExtra(EXTRA_INBOX_TARGET, 0));
+            request.putLong(ScheduleFragment.REQUEST_OCCURRENCE_AT, intent.getLongExtra(EXTRA_INBOX_TARGET_AT, 0));
+            getSupportFragmentManager().setFragmentResult(ScheduleFragment.REQUEST_OPEN_DAY, request);
+            navigation.setSelectedItemId(R.id.nav_schedule);
+        } else if (NotificationInbox.Kind.POMODORO.name().equals(kind)) {
+            getSupportFragmentManager().setFragmentResult(StudyFragment.REQUEST_OPEN_SESSIONS, new Bundle());
+            navigation.setSelectedItemId(R.id.nav_study);
+        }
+        intent.removeExtra(EXTRA_INBOX_KIND);
+    }
+
+    private void updateNotificationDot() {
+        String owner = NotificationInbox.owner(this);
+        NotificationInbox.runInBackground(() -> {
+            boolean unread;
+            try {
+                unread = NotificationInbox.hasUnread(this, owner);
+            } catch (RuntimeException error) {
+                unread = false;
+            }
+            int visibility = unread ? View.VISIBLE : View.GONE;
+            runOnUiThread(() -> {
+                if (!isDestroyed() && NotificationInbox.isCurrentOwner(this, owner)) {
+                    findViewById(R.id.notification_dot).setVisibility(visibility);
+                }
+            });
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         updateHeaderAccountStatus();
+        updateNotificationDot();
     }
 
     @Override

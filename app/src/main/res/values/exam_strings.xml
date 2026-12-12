@@ -12,6 +12,17 @@
     <string name="exam_upcoming">Sắp tới</string>
     <string name="exam_past">Đã qua</string>
     <string name="exam_cancelled">Đã hủy</string>
+    <string name="exam_semester_filter">Lọc theo học kỳ</string>
+    <string name="exam_semester_filter_selected">Lọc theo học kỳ · %1$s</string>
+    <string name="exam_group_tomorrow">Ngày mai</string>
+    <string name="exam_group_this_week">Tuần này</string>
+    <string name="exam_group_next_week">Tuần tới</string>
+    <string name="exam_group_later">Sau đó</string>
+    <string name="exam_nearest">Gần nhất</string>
+    <string name="exam_in_progress">Đang thi</string>
+    <string name="exam_row_time_place">%1$s · %2$s</string>
+    <string name="exam_form_info">Thông tin kỳ thi</string>
+    <string name="exam_form_timing">Thời gian thi</string>
     <string name="exam_subject_label">Môn học *</string>
     <string name="exam_title_label">Tên kỳ thi *</string>
     <string name="exam_title_hint">Ví dụ: Thi cuối kỳ</string>
@@ -35,7 +46,7 @@
     <string name="exam_cancel_confirm">Hủy lịch thi này? Lịch được giữ trong mục Đã hủy và ngừng nhắc.</string>
     <string name="exam_restore_confirm">Khôi phục lịch thi này? Ứng dụng sẽ kiểm tra lại môn học và giờ thi bị trùng.</string>
     <string name="exam_saved">Đã lưu lịch thi.</string>
-    <string name="exam_manage_subjects">Quản lý môn học</string>
+    <string name="exam_manage_subjects">Quản lý môn</string>
     <string name="exam_no_subject">Chưa có môn đang dùng. Hãy thêm hoặc khôi phục môn trong Quản lý môn học.</string>
     <string name="exam_saving">Đang lưu lịch thi…</string>
     <string name="exam_notification_title">Sắp thi: %1$s</string>

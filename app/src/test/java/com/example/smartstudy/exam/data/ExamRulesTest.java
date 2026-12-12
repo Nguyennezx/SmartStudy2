@@ -1,6 +1,7 @@
 package com.example.smartstudy.exam.data;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import org.junit.Test;
@@ -45,6 +46,39 @@ public class ExamRulesTest {
         assertFalse(ExamRules.canRemind(exam(2, start, 90, true), start));
         assertFalse(ExamRules.canRemind(new Exam(3, 1, "Thi", start, 90, "", "", null, false), start));
     }
+
+    @Test public void semesterFilterUsesIdsAndAllSemestersIncludesUnassignedExams() {
+        Exam first = exam(1, start, 60, false);
+        Exam second = exam(2, start, 60, false);
+        first.semesterId = 11L;
+        second.semesterId = 12L;
+        first.semesterName = second.semesterName = "Học kỳ 1";
+        Exam unassigned = exam(3, start, 60, false);
+        Exam cancelled = exam(4, start, 60, true);
+        cancelled.semesterId = first.semesterId;
+
+        assertEquals(Arrays.asList(first, second, unassigned),
+                ExamRules.filter(Arrays.asList(first, second, unassigned, cancelled), ExamRules.UPCOMING, start));
+        assertEquals(Arrays.asList(first),
+                ExamRules.filter(Arrays.asList(first, second, unassigned, cancelled), ExamRules.UPCOMING, start, 11L));
+        assertEquals(Arrays.asList(second),
+                ExamRules.filter(Arrays.asList(first, second, unassigned, cancelled), ExamRules.PAST, second.endsAt(), 12L));
+        assertEquals(Arrays.asList(cancelled),
+                ExamRules.filter(Arrays.asList(first, second, unassigned, cancelled), ExamRules.CANCELLED, start, 11L));
+    }
+
+    @Test public void upcomingGroupsPrioritizeTodayAndTomorrowAcrossWeekBoundaries() {
+        LocalDate saturday = LocalDate.of(2026, 12, 12);
+        LocalDate sunday = saturday.plusDays(1);
+        assertEquals(ExamRules.UpcomingGroup.TODAY, ExamRules.upcomingGroup(saturday.minusDays(1), saturday));
+        assertEquals(ExamRules.UpcomingGroup.TODAY, ExamRules.upcomingGroup(saturday, saturday));
+        assertEquals(ExamRules.UpcomingGroup.TOMORROW, ExamRules.upcomingGroup(sunday, saturday));
+        assertEquals(ExamRules.UpcomingGroup.TOMORROW, ExamRules.upcomingGroup(sunday.plusDays(1), sunday));
+        assertEquals(ExamRules.UpcomingGroup.THIS_WEEK, ExamRules.upcomingGroup(sunday, saturday.minusDays(2)));
+        assertEquals(ExamRules.UpcomingGroup.NEXT_WEEK, ExamRules.upcomingGroup(sunday.plusWeeks(1), saturday));
+        assertEquals(ExamRules.UpcomingGroup.LATER, ExamRules.upcomingGroup(sunday.plusWeeks(1).plusDays(1), saturday));
+    }
+
     @Test public void relativeDayUsesAppTimeZoneAndDoesNotNeedSemester() {
         ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
         Exam next = exam(1, Instant.parse("2026-11-24T17:30:00Z").toEpochMilli(), 90, false);

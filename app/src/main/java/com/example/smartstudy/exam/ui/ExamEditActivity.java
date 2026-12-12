@@ -186,7 +186,6 @@ public final class ExamEditActivity extends AppCompatActivity {
                 : value == 0 ? getString(R.string.exam_reminder_at_start) : getString(R.string.exam_remind_before, value));
         reminder.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
         reminder.setSelection(reminderValues.indexOf(chosen));
-        ((TextView) findViewById(R.id.exam_form_zone)).setText(getString(R.string.schedule_time_zone, zone.getId()));
         draft = null;
         renderPickers();
     }

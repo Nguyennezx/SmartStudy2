@@ -10,12 +10,14 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.example.smartstudy.notifications.NotificationInbox;
 import com.example.smartstudy.study.data.StudyRules;
 import com.example.smartstudy.study.data.StudyRuntimeCheckpoint;
 import com.example.smartstudy.study.data.StudySession;
 import com.example.smartstudy.study.data.StudySessionDAO;
 import com.example.smartstudy.study.data.StudySettings;
 import com.example.smartstudy.study.data.StudySettingsDAO;
+import com.example.smartstudy.study.reminder.PomodoroReminders;
 import com.example.smartstudy.subject.data.Subject;
 import com.example.smartstudy.subject.data.SubjectDAO;
 
@@ -103,6 +105,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
     private List<Subject> cachedSubjects = Collections.emptyList();
     private List<StudySession> cachedRecent = Collections.emptyList();
     private StudySession activeSession;
+    private String pomodoroOwner;
     private long todayBaseWithoutActiveSeconds;
     private long activeDayStartMs;
     private long activeDayEndMs;
@@ -157,6 +160,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
     }
 
     public void refreshData() {
+        String owner = NotificationInbox.owner(getApplication());
         executor.execute(() -> {
             try {
                 StudySettingsDAO settingsDAO = new StudySettingsDAO(getApplication());
@@ -177,6 +181,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 StudySession dbActive = sessionDAO.getActiveSession();
 
                 mainHandler.post(() -> {
+                    if (!NotificationInbox.isCurrentOwner(getApplication(), owner)) return;
                     cachedSettings = loadedSettings;
                     cachedZone = zone;
                     cachedSubjects = loadedSubjects;
@@ -187,8 +192,10 @@ public final class StudySessionViewModel extends AndroidViewModel {
                     if (!initialized) {
                         initialized = true;
                         if (dbActive != null) {
+                            pomodoroOwner = owner;
                             restoreInitialActiveSession(dbActive, todaySum);
                         } else {
+                            PomodoroReminders.cancel(getApplication(), owner);
                             runtimeCheckpoint.clear();
                             activeSession = null;
                             todayBaseWithoutActiveSeconds = todaySum;
@@ -200,6 +207,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                             activeSession = null;
                             todayBaseWithoutActiveSeconds = todaySum;
                         } else if (activeSession == null || activeSession.getId() != dbActive.getId()) {
+                            pomodoroOwner = owner;
                             restoreInitialActiveSession(dbActive, todaySum);
                             return;
                         } else {
@@ -266,6 +274,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
         }
 
         if (dbActive.isRunning()) {
+            PomodoroReminders.completePhases(getApplication(), pomodoroOwner);
             busy = true;
             publish(false);
             executor.execute(() -> {
@@ -327,6 +336,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 StudySession.MODE_POMODORO.equals(mode) && initialPhase != null
                         ? initialPhase
                         : StudyRules.PomodoroPhase.FOCUS;
+        final String owner = NotificationInbox.owner(getApplication());
         busy = true;
         notice = "";
         publish(false);
@@ -354,6 +364,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 runtimeCheckpoint.save(started.getId(), startPhase, initFocus, initShort, initLong, 0, 0, 0);
 
                 mainHandler.post(() -> {
+                    if (!NotificationInbox.isCurrentOwner(getApplication(), owner)) return;
                     cachedSettings = currentSettings;
                     cachedSubjects = refreshedSubjects;
                     cachedZone = zone;
@@ -361,6 +372,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                     activeDayEndMs = dayEnd;
                     todayBaseWithoutActiveSeconds = Math.max(0L, todaySum - started.getFocusSeconds());
                     activeSession = started;
+                    pomodoroOwner = owner;
                     phase = startPhase;
                     focusRemainingSeconds = initFocus;
                     shortBreakRemainingSeconds = initShort;
@@ -614,6 +626,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
             liveFocusSeconds += res.addedFocusSeconds;
             completedFocusBlocks = res.completedFocusBlocks;
             if (res.phaseTransitioned) {
+                PomodoroReminders.completePhases(getApplication(), pomodoroOwner);
                 // Pha vừa chạy hết được reset về đầy block cho lượt sau.
                 setPhaseRemaining(previousPhase, StudyRules.blockDurationSeconds(
                         previousPhase,
@@ -719,6 +732,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
     }
 
     private void publish(boolean loading) {
+        updatePomodoroReminder();
         long activeTodayContribution = 0L;
         if (activeSession != null && activeSession.getStartedAtMs() != null
                 && activeSession.getStartedAtMs() >= activeDayStartMs
@@ -762,6 +776,22 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 notice,
                 toastMessage,
                 phaseAlertEvent));
+    }
+
+    private void updatePomodoroReminder() {
+        if (pomodoroOwner == null || !NotificationInbox.isCurrentOwner(getApplication(), pomodoroOwner)) return;
+        if (busy || activeSession == null || !activeSession.isPomodoro() || !activeSession.isRunning()
+                || activeSession.getStartedAtMs() == null || lastTickElapsedMs <= 0) {
+            PomodoroReminders.cancel(getApplication(), pomodoroOwner);
+            return;
+        }
+        boolean focusing = phase == StudyRules.PomodoroPhase.FOCUS;
+        int breakSeconds = focusing ? StudyRules.blockDurationSeconds(
+                StudyRules.nextPhaseAfterFocus(completedFocusBlocks + 1, activeSession.getCyclesBeforeLongBreak()),
+                activeSession.getFocusBlockSeconds(), activeSession.getShortBreakSeconds(),
+                activeSession.getLongBreakSeconds()) : 0;
+        long deadline = lastTickElapsedMs + Math.max(1, currentPhaseRemaining()) * 1000L;
+        PomodoroReminders.arm(getApplication(), pomodoroOwner, activeSession, deadline, focusing, breakSeconds);
     }
 
     private static ZoneId safeZone(String zoneId) {

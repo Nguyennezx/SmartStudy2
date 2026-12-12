@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import android.database.sqlite.SQLiteDatabase;
 
 import com.example.smartstudy.core.database.DatabaseHelper;
+import com.example.smartstudy.notifications.NotificationInbox;
+import com.example.smartstudy.study.reminder.PomodoroReminders;
 
 /**
  * Manages the active Firebase Auth user session using SharedPreferences (with Remember Me)
@@ -76,6 +78,11 @@ public final class AuthSession {
     }
 
     public static synchronized void saveLogin(Context context, User user) {
+        User previous = getCurrentUser(context);
+        boolean changedAccount = previous == null || !previous.uid.equals(user.uid);
+        if (changedAccount) {
+            PomodoroReminders.cancel(context, NotificationInbox.owner(context));
+        }
         runtimeUser = user;
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -92,16 +99,19 @@ public final class AuthSession {
             editor.clear();
         }
         editor.apply();
+        if (changedAccount) NotificationInbox.onAccountChanged(context);
         syncLocalUserProfile(context, user.effectiveName());
     }
 
     public static synchronized void logout(Context context) {
+        PomodoroReminders.cancel(context, NotificationInbox.owner(context));
         runtimeUser = null;
         context.getApplicationContext()
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .clear()
                 .apply();
+        NotificationInbox.onAccountChanged(context);
         syncLocalUserProfile(context, "Bạn");
     }
 

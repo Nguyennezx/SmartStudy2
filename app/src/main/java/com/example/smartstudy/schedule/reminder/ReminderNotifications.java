@@ -4,20 +4,16 @@ import android.Manifest;
 import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
 import android.service.notification.StatusBarNotification;
 
-import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.smartstudy.R;
-import com.example.smartstudy.schedule.ui.ScheduleEditActivity;
+import com.example.smartstudy.notifications.NotificationInbox;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -54,7 +50,7 @@ public final class ReminderNotifications {
                 || context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
     }
 
-    static boolean post(Context context, ReminderPlan plan, long now) {
+    static boolean post(Context context, String owner, ReminderPlan plan, long now) {
         if (!canPost(context)) {
             return false;
         }
@@ -67,23 +63,8 @@ public final class ReminderNotifications {
         String title = context.getString(now < plan.startMillis
                 ? R.string.reminder_upcoming_title : R.string.reminder_started_title,
                 plan.schedule.getSubjectName());
-        Intent intent = new Intent(context, ScheduleEditActivity.class);
-        intent.setData(Uri.parse("smartstudy://schedule-open/" + plan.schedule.getId()));
-        intent.putExtra(ScheduleEditActivity.EXTRA_ID, plan.schedule.getId());
-        PendingIntent open = PendingIntent.getActivity(context, 0, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_schedule_notification)
-                .setColor(ContextCompat.getColor(context, R.color.PeriwinkleBlue))
-                .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
-                .setContentIntent(open)
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH);
-        context.getSystemService(NotificationManager.class).notify(tag(plan), 0, builder.build());
-        return true;
+        return NotificationInbox.send(context, owner, NotificationInbox.Kind.LESSON, plan.key(),
+                plan.schedule.getId(), plan.startMillis, title, body, now, CHANNEL, tag(plan), true);
     }
 
     private static String tag(ReminderPlan plan) {

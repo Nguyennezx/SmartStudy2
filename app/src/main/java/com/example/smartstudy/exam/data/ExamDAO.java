@@ -30,7 +30,7 @@ public final class ExamDAO {
     public List<Exam> getAll() {
         List<Exam> result = new ArrayList<>();
         String sql = "SELECT e.*,s.name AS subject_name,s.color_hex,s.is_archived AS subject_archived,"
-                + "sem.name AS semester_name FROM exams e JOIN subjects s ON s.id=e.subject_id "
+                + "sem.id AS semester_id,sem.name AS semester_name FROM exams e JOIN subjects s ON s.id=e.subject_id "
                 + "LEFT JOIN semesters sem ON sem.id=s.semester_id ORDER BY e.starts_at_ms,e.id";
         try (Cursor c = helper.getReadableDatabase().rawQuery(sql, null)) {
             while (c.moveToNext()) {
@@ -46,6 +46,8 @@ public final class ExamDAO {
                         c.getInt(c.getColumnIndexOrThrow("is_cancelled")) == 1);
                 exam.subjectName = c.getString(c.getColumnIndexOrThrow("subject_name"));
                 exam.colorHex = c.getString(c.getColumnIndexOrThrow("color_hex"));
+                int semester = c.getColumnIndexOrThrow("semester_id");
+                exam.semesterId = c.isNull(semester) ? null : c.getLong(semester);
                 exam.semesterName = c.getString(c.getColumnIndexOrThrow("semester_name"));
                 exam.subjectArchived = c.getInt(c.getColumnIndexOrThrow("subject_archived")) == 1;
                 result.add(exam);

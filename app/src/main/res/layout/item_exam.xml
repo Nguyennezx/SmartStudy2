@@ -1,115 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    xmlns:android="http://schemas.android.com/apk/res/android">
+    android:orientation="vertical">
+
     <TextView
+        android:id="@+id/exam_group_heading"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@+id/exam_month"
-        android:textStyle="bold"
-        android:paddingTop="12dp"
-        android:paddingBottom="10dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp"
+        android:textColor="@color/header_title"
         android:textSize="16sp"
-        android:textColor="@color/header_title" />
+        android:textStyle="bold" />
 
     <LinearLayout
+        android:id="@+id/exam_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@+id/exam_card"
-        android:orientation="horizontal"
+        android:background="@drawable/bg_calendar_outline"
         android:gravity="center_vertical"
-        android:padding="14dp"
-        android:background="@drawable/bg_subject_card">
-        <View
-            android:layout_width="4dp"
-            android:layout_height="100dp"
-            android:id="@+id/exam_stripe"
-            android:layout_marginEnd="12dp"
-            android:background="@color/PowderBlue" />
+        android:minHeight="62dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="8dp">
+
+        <TextView
+            android:id="@+id/exam_day"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_exam_date_tile"
+            android:gravity="center"
+            android:minWidth="50dp"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="8dp"
+            android:textColor="@color/calendar_filter_selected_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_weight="1">
+            android:layout_weight="1"
+            android:orientation="vertical">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:id="@+id/exam_subject"
-                    android:layout_weight="1"
-                    android:textStyle="bold"
-                    android:textSize="17sp"
-                    android:textColor="@color/header_title" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/exam_subject"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/header_title"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/exam_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:id="@+id/exam_badge"
-                    android:layout_marginStart="8dp"
-                    android:textSize="12sp"
-                    android:textColor="@color/PeriwinkleBlue" />
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_exam_date_tile"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/calendar_filter_selected_text"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+
             </LinearLayout>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
                 android:id="@+id/exam_title"
-                android:layout_marginTop="4dp"
-                android:textSize="14sp"
-                android:textColor="@color/header_icon" />
-
-            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/exam_semester"
-                android:layout_marginTop="3dp"
-                android:textSize="12sp"
-                android:textColor="@color/header_subtitle" />
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/header_icon"
+                android:textSize="12sp" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
                 android:id="@+id/exam_time"
-                android:layout_marginTop="12dp"
-                android:drawableStart="@drawable/ic_subject_semester"
-                android:drawablePadding="7dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon" />
-
-            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:id="@+id/exam_location"
-                android:layout_marginTop="6dp"
-                android:drawableStart="@drawable/ic_form_room"
-                android:drawablePadding="7dp"
-                android:textSize="13sp"
-                android:textColor="@color/header_icon" />
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/header_icon"
+                android:textSize="13sp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/exam_reminder"
-                android:layout_marginTop="6dp"
-                android:drawableStart="@drawable/ic_form_reminder"
-                android:drawablePadding="7dp"
-                android:textSize="12sp"
-                android:textColor="@color/header_icon" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="20dp"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:textSize="24sp"
-            android:textColor="@color/header_icon"
-            android:text="›" />
     </LinearLayout>
+
 </LinearLayout>

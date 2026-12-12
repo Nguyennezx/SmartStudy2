@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.example.smartstudy.schedule.data.Schedule;
+import com.example.smartstudy.notifications.NotificationInbox;
 import com.example.smartstudy.schedule.data.ScheduleDAO;
 import com.example.smartstudy.schedule.data.ScheduleException;
 
@@ -79,14 +80,18 @@ public final class ReminderCoordinator {
         });
     }
 
-    static void onAlarm(Context context, long id, String key, Runnable completion) {
+    static void onAlarm(Context context, String owner, long id, String key, Runnable completion) {
         Context app = context.getApplicationContext();
         executor.execute(() -> {
             try {
+                if (!NotificationInbox.isCurrentOwner(app, owner)) {
+                    safeSync(app);
+                    return;
+                }
                 ReminderNotifications.createChannel(app);
                 ScheduleDAO.CalendarData data = new ScheduleDAO(app).getCalendarData();
                 if (data.remindersEnabled && ReminderNotifications.canPost(app)) {
-                    ReminderPreferences preferences = new ReminderPreferences(app);
+                    ReminderPreferences preferences = new ReminderPreferences(app, owner);
                     long now = System.currentTimeMillis();
                     for (Schedule schedule : data.schedules) {
                         if (schedule.getId() != id) {
@@ -98,7 +103,7 @@ public final class ReminderCoordinator {
                         // Alarm cũ sau sửa/xóa không được gửi nội dung lỗi thời.
                         if (plan != null && plan.key().equals(key) && plan.triggerMillis <= now
                                 && now < plan.expiresMillis()
-                                && ReminderNotifications.post(app, plan, now)) {
+                                && ReminderNotifications.post(app, owner, plan, now)) {
                             preferences.markDelivered(plan);
                         }
                         break;
@@ -114,11 +119,11 @@ public final class ReminderCoordinator {
         });
     }
 
-    static void onExamAlarm(Context context, long id, String key, Runnable completion) {
+    static void onExamAlarm(Context context, String owner, long id, String key, Runnable completion) {
         Context app = context.getApplicationContext();
         executor.execute(() -> {
             try {
-                com.example.smartstudy.exam.reminder.ExamReminders.fire(app, id, key);
+                com.example.smartstudy.exam.reminder.ExamReminders.fire(app, owner, id, key);
             } catch (Exception failure) {
                 android.util.Log.e("ExamReminder", "Không gửi được nhắc thi", failure);
             } finally {
@@ -140,9 +145,10 @@ public final class ReminderCoordinator {
     }
 
     private static Status sync(Context context) {
+        String owner = NotificationInbox.owner(context);
         ReminderNotifications.createChannel(context);
         ScheduleDAO.CalendarData data = new ScheduleDAO(context).getCalendarData();
-        ReminderPreferences preferences = new ReminderPreferences(context);
+        ReminderPreferences preferences = new ReminderPreferences(context, owner);
         Status status = new Status();
         status.globallyEnabled = data.remindersEnabled;
         status.canPost = ReminderNotifications.canPost(context);
@@ -160,7 +166,7 @@ public final class ReminderCoordinator {
             boolean enabled = status.globallyEnabled && status.canPost
                     && schedule.getRemindBeforeMinutes() != null;
             if (enabled && plan != null) {
-                setAlarm(context, plan, status.exact);
+                setAlarm(context, owner, plan, status.exact);
             } else {
                 cancelAlarm(context, id);
             }
@@ -188,10 +194,11 @@ public final class ReminderCoordinator {
                 .setData(Uri.parse("smartstudy://schedule-reminder/" + id));
     }
 
-    private static void setAlarm(Context context, ReminderPlan plan, boolean exact) {
+    private static void setAlarm(Context context, String owner, ReminderPlan plan, boolean exact) {
         Intent intent = alarmIntent(context, plan.schedule.getId());
         intent.putExtra(EXTRA_ID, plan.schedule.getId());
         intent.putExtra(EXTRA_KEY, plan.key());
+        intent.putExtra(NotificationInbox.EXTRA_OWNER, owner);
         PendingIntent pending = PendingIntent.getBroadcast(context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         AlarmManager manager = context.getSystemService(AlarmManager.class);

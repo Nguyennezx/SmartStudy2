@@ -20,6 +20,7 @@ import com.example.smartstudy.study.ui.StudySessionFragment;
 
 /** Màn hình Học tập chứa phân mục Bài tập và Phiên học (Pomodoro). */
 public class StudyFragment extends Fragment {
+    public static final String REQUEST_OPEN_SESSIONS = "study_open_sessions";
     private static final String STATE_SUB_TAB = "study_sub_tab";
     private static final String TAG_ASSIGNMENTS = "study_assignments_fragment";
     private static final String TAG_SESSIONS = "study_sessions_fragment";
@@ -72,6 +73,8 @@ public class StudyFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         mViewModel = new ViewModelProvider(this).get(StudyViewModel.class);
+        getParentFragmentManager().setFragmentResultListener(REQUEST_OPEN_SESSIONS,
+                getViewLifecycleOwner(), (key, result) -> selectTab(TAB_SESSIONS));
     }
 
     private void selectTab(int tab) {

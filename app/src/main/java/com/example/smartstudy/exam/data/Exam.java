@@ -13,6 +13,7 @@ public final class Exam {
     public final boolean cancelled;
     public String subjectName = "";
     public String colorHex = "#6C7EE1";
+    public Long semesterId;
     public String semesterName;
     public boolean subjectArchived;
 
