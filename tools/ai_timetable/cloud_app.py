@@ -2,14 +2,37 @@
 from collections import deque
 import hmac
 import json
+import logging
 import os
+import re
 import threading
 import time
 
+from google.genai.errors import APIError
+
 from server import MAX_BODY, analyze, decode_image
 
+logger = logging.getLogger(__name__)
 gate = threading.Lock()
 attempts = deque()
+
+
+def error_label(value):
+    if isinstance(value, str) and re.fullmatch(r'[A-Z][A-Z_]{1,63}', value):
+        return value
+    return None
+
+
+def gemini_error_reason(payload):
+    if not isinstance(payload, dict):
+        return None
+    error_body = payload.get('error', payload)
+    details = error_body.get('details') if isinstance(error_body, dict) else None
+    if isinstance(details, list):
+        for detail in details:
+            if isinstance(detail, dict) and detail.get('@type') == 'type.googleapis.com/google.rpc.ErrorInfo':
+                return error_label(detail.get('reason'))
+    return None
 
 
 def configured():
@@ -68,6 +91,13 @@ def app(environ, start_response):
             return reply(200, analyze(image, os.environ['GEMINI_MODEL']))
         except Exception as error:
             code = getattr(error, 'code', None)
+            if isinstance(error, APIError):
+                # Gemini messages and payloads can contain private configuration or extracted text.
+                logger.warning('Gemini timetable analysis failed: http_code=%s status=%s reason=%s',
+                               code if isinstance(code, int) and 400 <= code <= 599 else None,
+                               error_label(error.status), gemini_error_reason(error.details))
+            else:
+                logger.warning('Timetable analysis failed: error_type=%s', type(error).__name__)
             return reply(429 if code == 429 else 502, {'error': 'Dịch vụ AI đang bận hoặc chưa đọc được ảnh.'})
     finally:
         gate.release()

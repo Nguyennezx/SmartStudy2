@@ -5,6 +5,9 @@ import os
 import unittest
 from unittest.mock import patch
 from wsgiref.validate import validator
+
+from google.genai.errors import ClientError
+
 import cloud_app
 
 
@@ -63,7 +66,23 @@ class CloudAppTest(unittest.TestCase):
             self.assertEqual(self.request()[0], 429)
         finally:
             cloud_app.gate.release()
-        with patch('cloud_app.analyze', side_effect=RuntimeError('secret-key-not-to-return')):
+        with patch('cloud_app.analyze', side_effect=RuntimeError('secret-key-not-to-return')), \
+                self.assertLogs('cloud_app', level='WARNING') as logs:
             code, payload = self.request()
             self.assertEqual(code, 502)
             self.assertNotIn('secret-key', str(payload))
+        self.assertIn('error_type=RuntimeError', logs.output[0])
+        self.assertNotIn('secret-key', logs.output[0])
+
+    def test_gemini_error_logs_only_diagnostic_codes(self):
+        error = ClientError(403, {'error': {
+            'status': 'PERMISSION_DENIED', 'message': 'secret-key-not-to-log',
+            'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+                         'reason': 'API_KEY_SERVICE_BLOCKED', 'metadata': {'key': 'secret-key'}}],
+        }})
+        with patch('cloud_app.analyze', side_effect=error), self.assertLogs('cloud_app', level='WARNING') as logs:
+            code, payload = self.request()
+        self.assertEqual(code, 502)
+        self.assertIn('http_code=403 status=PERMISSION_DENIED reason=API_KEY_SERVICE_BLOCKED', logs.output[0])
+        self.assertNotIn('secret-key', logs.output[0])
+        self.assertNotIn('secret-key', str(payload))
