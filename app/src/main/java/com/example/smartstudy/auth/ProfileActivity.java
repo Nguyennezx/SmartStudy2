@@ -96,6 +96,13 @@ public class ProfileActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         renderUser();
+        if (!syncBusy && AuthSession.isLoggedIn(this)) {
+            cloudSync.syncIfDirty((success, message) -> {
+                if (!isFinishing() && !isDestroyed() && !syncBusy) {
+                    renderSyncTime();
+                }
+            });
+        }
     }
 
     private void renderUser() {

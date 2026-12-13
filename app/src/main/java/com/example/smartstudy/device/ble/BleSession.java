@@ -14,4 +14,9 @@ public final class BleSession {
         }
         return instance;
     }
+
+    /** Returns the active BLE client if already initialized, without starting one. */
+    public static synchronized SmartStudyBleClient peek() {
+        return instance;
+    }
 }

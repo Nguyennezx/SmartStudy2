@@ -8,12 +8,14 @@ import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
+import android.util.Base64;
 
 import com.example.smartstudy.core.database.DatabaseHelper;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -139,6 +141,7 @@ public final class ProfileMetadataStore {
         obj.put("class_year", data.classYear);
         obj.put("bio", data.bio);
         obj.put("daily_goal_minutes", data.dailyGoalMinutes);
+        obj.put("avatar_base64", encodeAvatarBase64(data.avatarPath));
         return obj;
     }
 
@@ -149,6 +152,57 @@ public final class ProfileMetadataStore {
                 obj.optString("class_year", ""),
                 obj.optString("bio", ""),
                 obj.optInt("daily_goal_minutes", DEFAULT_DAILY_GOAL_MINUTES));
+        if (obj.has("avatar_base64")) {
+            String encoded = obj.optString("avatar_base64", "");
+            if (encoded.trim().isEmpty()) {
+                clearAvatar(context);
+            } else {
+                restoreAvatarFromBase64(context, encoded);
+            }
+        }
+    }
+
+    private static String encodeAvatarBase64(String avatarPath) {
+        if (avatarPath == null || avatarPath.trim().isEmpty()) return "";
+        try {
+            Bitmap decoded = BitmapFactory.decodeFile(avatarPath);
+            if (decoded == null) return "";
+            int maxDim = 256;
+            int w = decoded.getWidth();
+            int h = decoded.getHeight();
+            Bitmap scaled = decoded;
+            if (w > maxDim || h > maxDim) {
+                float ratio = Math.min((float) maxDim / w, (float) maxDim / h);
+                scaled = Bitmap.createScaledBitmap(
+                        decoded,
+                        Math.max(1, Math.round(w * ratio)),
+                        Math.max(1, Math.round(h * ratio)),
+                        true);
+                if (scaled != decoded) decoded.recycle();
+            }
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            try {
+                scaled.compress(Bitmap.CompressFormat.JPEG, 72, baos);
+            } finally {
+                scaled.recycle();
+            }
+            return Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+        } catch (RuntimeException ignored) {
+            return "";
+        }
+    }
+
+    private static void restoreAvatarFromBase64(Context context, String encoded) {
+        Context app = context.getApplicationContext();
+        try {
+            byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+            if (bytes == null || bytes.length == 0) return;
+            File outFile = new File(app.getFilesDir(), AVATAR_FILENAME);
+            try (FileOutputStream out = new FileOutputStream(outFile)) {
+                out.write(bytes);
+            }
+            updateAvatarUriColumn(app, outFile.getAbsolutePath());
+        } catch (Exception ignored) { }
     }
 
     private static int readDailyGoalMinutes(Context context) {

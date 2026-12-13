@@ -17,6 +17,8 @@ import com.example.smartstudy.R;
 import com.example.smartstudy.auth.AuthSession;
 import com.example.smartstudy.auth.FirestoreCloudSync;
 import com.example.smartstudy.auth.ProfileActivity;
+import com.example.smartstudy.device.ble.BleSession;
+import com.example.smartstudy.device.ble.SmartStudyBleClient;
 import com.example.smartstudy.notifications.NotificationInbox;
 import com.example.smartstudy.notifications.NotificationInboxActivity;
 import com.example.smartstudy.schedule.ScheduleFragment;
@@ -145,13 +147,22 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         updateHeaderAccountStatus();
         updateNotificationDot();
+        if (AuthSession.isLoggedIn(this)) {
+            new FirestoreCloudSync(this).syncIfDirty(null);
+        }
     }
 
     @Override
     protected void onStop() {
         super.onStop();
-        if (!isChangingConfigurations() && AuthSession.isLoggedIn(this)) {
-            new FirestoreCloudSync(this).uploadQuietlyIfSignedIn(false);
+        if (!isChangingConfigurations()) {
+            SmartStudyBleClient ble = BleSession.peek();
+            if (ble != null) {
+                ble.flushSessionCheckpoint();
+            }
+            if (AuthSession.isLoggedIn(this)) {
+                new FirestoreCloudSync(this).syncIfDirty(null);
+            }
         }
     }
 

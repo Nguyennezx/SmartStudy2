@@ -13,6 +13,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Iterator;
 import java.util.List;
 
@@ -23,17 +25,21 @@ import java.util.List;
 public final class LocalDataSnapshot {
     public static final class ExportResult {
         public final String payloadJson;
+        public final String contentHash;
         public final int subjectCount;
         public final int scheduleCount;
         public final int examCount;
+        public final int studySessionCount;
         public final int postureSessionCount;
 
-        ExportResult(String payloadJson, int subjectCount, int scheduleCount,
-                     int examCount, int postureSessionCount) {
+        ExportResult(String payloadJson, String contentHash, int subjectCount, int scheduleCount,
+                     int examCount, int studySessionCount, int postureSessionCount) {
             this.payloadJson = payloadJson;
+            this.contentHash = contentHash;
             this.subjectCount = subjectCount;
             this.scheduleCount = scheduleCount;
             this.examCount = examCount;
+            this.studySessionCount = studySessionCount;
             this.postureSessionCount = postureSessionCount;
         }
     }
@@ -45,7 +51,10 @@ public final class LocalDataSnapshot {
             "schedules",
             "schedule_exceptions",
             "assignments",
-            "exams"
+            "exams",
+            "devices",
+            "study_sessions",
+            "posture_events"
     };
 
     // Reverse dependency order for safe clearing (children before parents).
@@ -65,8 +74,7 @@ public final class LocalDataSnapshot {
 
     public static ExportResult exportAll(Context context) throws JSONException {
         JSONObject root = new JSONObject();
-        root.put("schemaVersion", 1);
-        root.put("exportedAtMs", System.currentTimeMillis());
+        root.put("schemaVersion", 2);
 
         SQLiteDatabase studyDb = DatabaseHelper.getInstance(context).getReadableDatabase();
         root.put("user_profile", readTable(studyDb, "user_profile"));
@@ -75,12 +83,14 @@ public final class LocalDataSnapshot {
         int subjectCount = 0;
         int scheduleCount = 0;
         int examCount = 0;
+        int studySessionCount = 0;
         for (String table : STUDY_TABLES_INSERT_ORDER) {
             JSONArray rows = readTable(studyDb, table);
             root.put(table, rows);
             if ("subjects".equals(table)) subjectCount = rows.length();
             else if ("schedules".equals(table)) scheduleCount = rows.length();
             else if ("exams".equals(table)) examCount = rows.length();
+            else if ("study_sessions".equals(table)) studySessionCount = rows.length();
         }
 
         PostureHistoryDAO postureDao = new PostureHistoryDAO(context);
@@ -103,7 +113,32 @@ public final class LocalDataSnapshot {
         }
         root.put("posture_sessions", postureArray);
         root.put("profile_meta", ProfileMetadataStore.toJson(context));
-        return new ExportResult(root.toString(), subjectCount, scheduleCount, examCount, postureArray.length());
+        // Compute deterministic fingerprint BEFORE adding exportedAtMs so identical data has identical hash.
+        String contentHash = sha256Hex(root.toString());
+        root.put("exportedAtMs", System.currentTimeMillis());
+        return new ExportResult(
+                root.toString(),
+                contentHash,
+                subjectCount,
+                scheduleCount,
+                examCount,
+                studySessionCount,
+                postureArray.length());
+    }
+
+    static String sha256Hex(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest((input == null ? "" : input).getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+                sb.append(Character.forDigit(b & 0xF, 16));
+            }
+            return sb.toString();
+        } catch (Exception ignored) {
+            return String.valueOf(input == null ? 0 : input.hashCode());
+        }
     }
 
     public static void restoreAll(Context context, String payloadJson) throws JSONException {

@@ -25,4 +25,24 @@ public class FirestoreCloudSyncTest {
                 new VolleyError(new NetworkResponse(404, new byte[0], false, 0L, null)))
                 .contains("Chưa bật Cloud Firestore"));
     }
+
+    @Test public void detectsDirtySnapshotsAndSkipsUnchangedData() {
+        String h1 = LocalDataSnapshot.sha256Hex("{\"subjects\":[{\"name\":\"Toan\"}]}");
+        String h1Same = LocalDataSnapshot.sha256Hex("{\"subjects\":[{\"name\":\"Toan\"}]}");
+        String h2 = LocalDataSnapshot.sha256Hex("{\"subjects\":[{\"name\":\"Ly\"}]}");
+
+        assertEquals(h1, h1Same);
+        assertNotEquals(h1, h2);
+
+        // Same user, same hash -> skip redundant upload
+        assertFalse(FirestoreCloudSync.shouldUploadForHash("uid_1", "uid_1", h1, h1Same));
+        // Same user, changed data -> upload immediately
+        assertTrue(FirestoreCloudSync.shouldUploadForHash("uid_1", "uid_1", h2, h1));
+        // Different user -> always upload
+        assertTrue(FirestoreCloudSync.shouldUploadForHash("uid_2", "uid_1", h1, h1));
+        // First sync (empty last hash) -> upload
+        assertTrue(FirestoreCloudSync.shouldUploadForHash("uid_1", "", h1, ""));
+        // Signed out -> never upload
+        assertFalse(FirestoreCloudSync.shouldUploadForHash("", "uid_1", h1, ""));
+    }
 }

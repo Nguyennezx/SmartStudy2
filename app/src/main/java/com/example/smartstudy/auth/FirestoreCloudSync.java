@@ -19,25 +19,31 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import javax.net.ssl.SSLException;
 
 /**
  * Syncs the complete SmartStudy SQLite snapshot per user (users/{uid}/sync/backup)
  * directly to Cloud Firestore REST API using Volley + Firebase Auth Bearer idToken.
+ * Uses deterministic content hashing so any local change auto-saves immediately
+ * without wasted writes or stale cooldown skips.
  */
 public final class FirestoreCloudSync {
+    private static final String TAG = "SmartStudySync";
     private static final String PREFS_NAME = "smartstudy_cloud_sync";
     private static final String KEY_LAST_UID = "last_synced_uid";
     private static final String KEY_LAST_SYNC_MS = "last_synced_at_ms";
-    private static final long QUIET_UPLOAD_MIN_INTERVAL_MS = 60_000L;
+    private static final String KEY_LAST_HASH = "last_synced_hash";
 
     private static RequestQueue sharedQueue;
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor();
-    private static long lastQuietUploadMs;
+    private static final AtomicBoolean AUTO_UPLOAD_IN_FLIGHT = new AtomicBoolean(false);
 
     public interface SyncCallback {
         void onComplete(boolean success, String message);
@@ -85,12 +91,27 @@ public final class FirestoreCloudSync {
                 .getString(KEY_LAST_UID, "");
     }
 
-    private void recordSynced(String uid) {
+    static String getLastSyncedHash(Context context) {
+        return context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_LAST_HASH, "");
+    }
+
+    private void recordSynced(String uid, String contentHash) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
-                .putString(KEY_LAST_UID, uid)
+                .putString(KEY_LAST_UID, uid == null ? "" : uid)
                 .putLong(KEY_LAST_SYNC_MS, System.currentTimeMillis())
+                .putString(KEY_LAST_HASH, contentHash == null ? "" : contentHash)
                 .apply();
+    }
+
+    static boolean shouldUploadForHash(String currentUid, String lastUid,
+                                       String currentHash, String lastHash) {
+        if (currentUid == null || currentUid.isEmpty()) return false;
+        if (currentHash == null || currentHash.isEmpty()) return true;
+        if (!currentUid.equals(lastUid)) return true;
+        return !currentHash.equals(lastHash);
     }
 
     public boolean isConfigured() {
@@ -121,7 +142,7 @@ public final class FirestoreCloudSync {
         });
     }
 
-    /** Uploads current local SQLite snapshot to Firestore for the signed-in user. */
+    /** Uploads current local SQLite snapshot unconditionally to Firestore for the signed-in user. */
     public void uploadNow(AuthSession.User user, SyncCallback callback) {
         if (user == null || user.uid.isEmpty() || !isConfigured()) {
             notifyMain(callback, false, "Chưa đăng nhập hoặc chưa cấu hình Firestore.");
@@ -130,7 +151,7 @@ public final class FirestoreCloudSync {
         withValidToken(user, new FirebaseAuthVolleyClient.AuthCallback() {
             @Override
             public void onSuccess(AuthSession.User validUser) {
-                performUpload(validUser, callback);
+                performUpload(validUser, null, callback);
             }
 
             @Override
@@ -140,14 +161,65 @@ public final class FirestoreCloudSync {
         });
     }
 
-    /** Best-effort rate-limited background upload (e.g., after BLE posture checkpoint). */
-    public void uploadQuietlyIfSignedIn(boolean force) {
+    /**
+     * Auto-saves to Firestore only when local data actually changed since the last
+     * successful sync for the signed-in user. Safe to call on onResume / onStop / checkpoints.
+     */
+    public void syncIfDirty(SyncCallback callback) {
         AuthSession.User user = AuthSession.getCurrentUser(context);
         if (user == null || user.uid.isEmpty() || !isConfigured()) return;
-        long now = System.currentTimeMillis();
-        if (!force && now - lastQuietUploadMs < QUIET_UPLOAD_MIN_INTERVAL_MS) return;
-        lastQuietUploadMs = now;
-        uploadNow(user, null);
+        if (!AUTO_UPLOAD_IN_FLIGHT.compareAndSet(false, true)) return;
+
+        IO_EXECUTOR.execute(() -> {
+            LocalDataSnapshot.ExportResult exported;
+            try {
+                exported = LocalDataSnapshot.exportAll(context);
+            } catch (Exception e) {
+                AUTO_UPLOAD_IN_FLIGHT.set(false);
+                Log.e(TAG, "Failed to export snapshot for auto-sync", e);
+                notifyMain(callback, false, "Không thể đóng gói dữ liệu cục bộ.");
+                return;
+            }
+
+            String lastUid = getLastSyncedUid(context);
+            String lastHash = getLastSyncedHash(context);
+            if (!shouldUploadForHash(user.uid, lastUid, exported.contentHash, lastHash)) {
+                AUTO_UPLOAD_IN_FLIGHT.set(false);
+                notifyMain(callback, true, "Dữ liệu đã đồng bộ.");
+                return;
+            }
+
+            withValidToken(user, new FirebaseAuthVolleyClient.AuthCallback() {
+                @Override
+                public void onSuccess(AuthSession.User validUser) {
+                    performUpload(validUser, exported, (success, message) -> {
+                        AUTO_UPLOAD_IN_FLIGHT.set(false);
+                        if (!success) {
+                            Log.w(TAG, "Auto-sync failed (will retry next time): " + message);
+                        }
+                        notifyMain(callback, success, message);
+                    });
+                }
+
+                @Override
+                public void onError(String message) {
+                    AUTO_UPLOAD_IN_FLIGHT.set(false);
+                    Log.w(TAG, "Auto-sync token refresh failed: " + message);
+                    notifyMain(callback, false, message);
+                }
+            });
+        });
+    }
+
+    /** Convenience wrapper for background auto-save triggers. */
+    public void uploadQuietlyIfSignedIn(boolean force) {
+        if (force) {
+            AuthSession.User user = AuthSession.getCurrentUser(context);
+            if (user == null || user.uid.isEmpty() || !isConfigured()) return;
+            uploadNow(user, null);
+        } else {
+            syncIfDirty(null);
+        }
     }
 
     private void downloadBackup(AuthSession.User user, SyncCallback callback) {
@@ -164,9 +236,14 @@ public final class FirestoreCloudSync {
                             // Keep the freshly authenticated display name in sync.
                             AuthSession.saveLogin(context, user);
                         }
-                        recordSynced(user.uid);
+                        String restoredHash = "";
+                        try {
+                            restoredHash = LocalDataSnapshot.exportAll(context).contentHash;
+                        } catch (Exception ignored) { }
+                        recordSynced(user.uid, restoredHash);
                         notifyMain(callback, true, "Đã tải dữ liệu tài khoản từ đám mây.");
                     } catch (Exception e) {
+                        Log.e(TAG, "Failed to restore cloud snapshot", e);
                         notifyMain(callback, false, "Không thể khôi phục dữ liệu đám mây.");
                     }
                 }),
@@ -180,9 +257,10 @@ public final class FirestoreCloudSync {
                                 LocalDataSnapshot.clearAllUserData(context);
                                 AuthSession.saveLogin(context, user);
                             }
-                            performUpload(user, callback);
+                            performUpload(user, null, callback);
                         });
                     } else {
+                        logHttpError("downloadBackup", error);
                         notifyMain(callback, false, mapFirestoreError(error));
                     }
                 }) {
@@ -197,42 +275,50 @@ public final class FirestoreCloudSync {
         queue.add(request);
     }
 
-    private void performUpload(AuthSession.User user, SyncCallback callback) {
+    private void performUpload(AuthSession.User user,
+                               LocalDataSnapshot.ExportResult preExported,
+                               SyncCallback callback) {
         IO_EXECUTOR.execute(() -> {
+            LocalDataSnapshot.ExportResult exported;
             JSONObject body;
             try {
-                LocalDataSnapshot.ExportResult exported = LocalDataSnapshot.exportAll(context);
+                exported = preExported != null ? preExported : LocalDataSnapshot.exportAll(context);
                 JSONObject fields = new JSONObject();
-                fields.put("version", intField(1));
+                fields.put("version", intField(2));
                 fields.put("updatedAtMs", intField(System.currentTimeMillis()));
                 fields.put("email", stringField(user.email));
                 fields.put("displayName", stringField(user.effectiveName()));
                 fields.put("subjectCount", intField(exported.subjectCount));
                 fields.put("scheduleCount", intField(exported.scheduleCount));
                 fields.put("examCount", intField(exported.examCount));
+                fields.put("studySessionCount", intField(exported.studySessionCount));
                 fields.put("postureSessionCount", intField(exported.postureSessionCount));
                 fields.put("payloadJson", stringField(exported.payloadJson));
                 body = new JSONObject();
                 body.put("fields", fields);
             } catch (Exception e) {
+                Log.e(TAG, "Failed to pack snapshot JSON", e);
                 notifyMain(callback, false, "Không thể đóng gói dữ liệu cục bộ.");
                 return;
             }
 
-            // Use POST + X-HTTP-Method-Override: PATCH for universal compatibility across all Android HttpURLConnection stacks.
+            // Native HTTP PATCH is the official Firestore REST API v1 documents.patch method (supported on Android minSdk 27+).
             String url = documentUrl(projectId, user.uid);
+            final String syncedHash = exported.contentHash;
             JsonObjectRequest request = new JsonObjectRequest(
-                    Request.Method.POST, url, body,
+                    Request.Method.PATCH, url, body,
                     response -> {
-                        recordSynced(user.uid);
+                        recordSynced(user.uid, syncedHash);
                         notifyMain(callback, true, "Đã đồng bộ dữ liệu lên Cloud Firestore.");
                     },
-                    error -> notifyMain(callback, false, mapFirestoreError(error))) {
+                    error -> {
+                        logHttpError("performUpload", error);
+                        notifyMain(callback, false, mapFirestoreError(error));
+                    }) {
                 @Override
                 public Map<String, String> getHeaders() {
                     Map<String, String> headers = new HashMap<>();
                     headers.put("Authorization", "Bearer " + user.idToken);
-                    headers.put("X-HTTP-Method-Override", "PATCH");
                     return headers;
                 }
             };
@@ -264,6 +350,19 @@ public final class FirestoreCloudSync {
         });
     }
 
+    private static void logHttpError(String op, VolleyError error) {
+        try {
+            if (error != null && error.networkResponse != null) {
+                String body = error.networkResponse.data == null
+                        ? ""
+                        : new String(error.networkResponse.data, StandardCharsets.UTF_8);
+                Log.e(TAG, op + " HTTP " + error.networkResponse.statusCode + ": " + body);
+            } else {
+                Log.e(TAG, op + " failed: " + error, error == null ? null : error.getCause());
+            }
+        } catch (RuntimeException ignored) { }
+    }
+
     private static JSONObject stringField(String value) throws JSONException {
         JSONObject obj = new JSONObject();
         obj.put("stringValue", value == null ? "" : value);
@@ -280,7 +379,7 @@ public final class FirestoreCloudSync {
         if (error == null) return "Lỗi đồng bộ đám mây.";
         if (error.networkResponse == null) {
             try {
-                Log.e("SmartStudySync", "Firestore sync failed: " + error, error.getCause());
+                Log.e(TAG, "Firestore sync failed: " + error, error.getCause());
             } catch (RuntimeException ignored) { }
             if (error instanceof TimeoutError) {
                 return "Đồng bộ đám mây quá lâu (timeout). Hãy thử lại.";
