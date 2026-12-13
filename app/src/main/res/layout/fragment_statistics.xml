@@ -76,46 +76,13 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Study placeholder reserved cleanly for teammate -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- Study & Assignment Statistics Container -->
+        <FrameLayout
             android:id="@+id/statistics_study_container"
-            style="@style/DeviceCard"
-            android:layout_marginTop="16dp"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="28dp">
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_form_book"
-                    app:tint="#5E6FF3" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/stats_study_placeholder_title"
-                    android:textColor="#191D3D"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="@string/stats_study_placeholder_desc"
-                    android:textColor="#68728F"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:visibility="gone" />
 
         <!-- Posture Statistics Container -->
         <LinearLayout

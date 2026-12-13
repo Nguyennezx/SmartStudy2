@@ -7,6 +7,8 @@
     <string name="study_load_error">Chưa tải được dữ liệu phiên học. Chạm để thử lại.</string>
 
     <string name="study_setup_title">Bắt đầu phiên học mới</string>
+    <string name="study_label_assignment">Bài tập liên kết (tùy chọn)</string>
+    <string name="study_assignment_none">Không gắn bài tập</string>
     <string name="study_label_subject">Môn học (tùy chọn)</string>
     <string name="study_subject_general">Tự học (không chọn môn)</string>
     <string name="study_select_subject">Chọn môn học</string>
@@ -30,7 +32,12 @@
     <string name="study_active_no_goal">Không đặt mục tiêu cụ thể</string>
     <string name="study_focus_accumulated">Đã tập trung: %1$s</string>
     <string name="study_blocks_completed">Đã xong %1$d chu kỳ tập trung</string>
-    <string name="study_belt_placeholder">Đai lưng: Chưa kết nối (dữ liệu tư thế sẽ tự động ghép khi kết nối)</string>
+    <string name="study_belt_placeholder">Đai lưng: Chưa kết nối · Chạm để kết nối</string>
+    <string name="study_belt_connecting">Đai lưng: Đang kết nối…</string>
+    <string name="study_belt_connected_good">Đai lưng: Đã kết nối · Tư thế tốt</string>
+    <string name="study_belt_connected_bad">Đai lưng: Đang sai tư thế — hãy ngồi thẳng!</string>
+    <string name="study_belt_connected_idle">Đai lưng: Đã kết nối · Đang theo dõi</string>
+    <string name="study_belt_sensor_error">Đai lưng: Lỗi cảm biến · Chạm để kiểm tra</string>
     <string name="study_recovered_notice">Phiên học trước đã được khôi phục ở trạng thái Tạm dừng để bảo toàn số liệu.</string>
 
     <string name="study_btn_pause">Tạm dừng</string>
@@ -47,7 +54,13 @@
     <string name="study_cancel_dialog_confirm">Xác nhận hủy</string>
     <string name="study_dialog_close">Đóng</string>
     <string name="study_session_saved_completed">Đã hoàn thành và lưu phiên học.</string>
+    <string name="study_session_saved_with_assignment_done">Đã hoàn thành phiên học và chuyển bài tập sang Hoàn thành.</string>
     <string name="study_session_saved_cancelled">Đã hủy phiên học.</string>
+    <string name="study_complete_assignment_title">Đánh dấu bài tập hoàn thành?</string>
+    <string name="study_complete_assignment_message">Bạn vừa hoàn thành phiên học cho \"%1$s\". Đánh dấu bài tập này là Hoàn thành luôn nhé?</string>
+    <string name="study_complete_assignment_confirm">Đánh dấu hoàn thành</string>
+    <string name="study_complete_assignment_later">Để sau</string>
+    <string name="study_complete_assignment_done_toast">Đã đánh dấu bài tập hoàn thành.</string>
 
     <string name="study_recent_title">Phiên học gần đây</string>
     <string name="study_recent_empty">Chưa có phiên học nào hoàn thành.</string>

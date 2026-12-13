@@ -83,6 +83,41 @@ public class StudyFragment extends Fragment {
         }
         activeTab = tab;
         renderTabState();
+        if (tab == TAB_ASSIGNMENTS) {
+            refreshAssignments();
+        } else {
+            refreshSessions();
+        }
+    }
+
+    /** Làm mới danh sách bài tập khi chuyển tab hoặc cập nhật từ Pomodoro. */
+    public void refreshAssignments() {
+        Fragment assignments = getChildFragmentManager().findFragmentByTag(TAG_ASSIGNMENTS);
+        if (assignments instanceof AssignmentListFragment) {
+            ((AssignmentListFragment) assignments).refreshNow();
+        }
+    }
+
+    private void refreshSessions() {
+        Fragment sessions = getChildFragmentManager().findFragmentByTag(TAG_SESSIONS);
+        if (sessions instanceof StudySessionFragment) {
+            ((StudySessionFragment) sessions).refreshNow();
+        }
+    }
+
+    /** Mở tab Phiên học Pomodoro và điền sẵn môn học cùng tên bài tập làm mục tiêu. */
+    public void openPomodoroForAssignment(long subjectId, String goalTitle) {
+        openPomodoroForAssignment(0L, subjectId, goalTitle);
+    }
+
+    /** Mở tab Phiên học Pomodoro và liên kết bài tập cụ thể để tự bắt đầu và tự hoàn thành khi kết thúc. */
+    public void openPomodoroForAssignment(long assignmentId, long subjectId, String goalTitle) {
+        activeTab = TAB_SESSIONS;
+        renderTabState();
+        Fragment sessions = getChildFragmentManager().findFragmentByTag(TAG_SESSIONS);
+        if (sessions instanceof StudySessionFragment) {
+            ((StudySessionFragment) sessions).startPomodoroForAssignment(assignmentId, subjectId, goalTitle);
+        }
     }
 
     private void renderTabState() {

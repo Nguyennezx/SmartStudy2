@@ -5,14 +5,15 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:padding="12dp"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp"
     android:background="@drawable/bg_subject_card">
 
     <View
         android:id="@+id/assignment_item_stripe"
-        android:layout_width="6dp"
+        android:layout_width="4dp"
         android:layout_height="match_parent"
-        android:minHeight="64dp"
+        android:minHeight="44dp"
         android:background="@drawable/bg_subject_color"
         android:importantForAccessibility="no" />
 
@@ -20,9 +21,9 @@
         android:id="@+id/assignment_item_done"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:minWidth="48dp"
-        android:minHeight="48dp"
-        android:layout_marginStart="4dp"
+        android:minWidth="44dp"
+        android:minHeight="44dp"
+        android:layout_marginStart="2dp"
         android:focusable="false"
         android:focusableInTouchMode="false" />
 
@@ -33,40 +34,22 @@
         android:layout_marginStart="4dp"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/assignment_item_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/header_title"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:maxLines="2"
-            android:ellipsize="end" />
-
-        <TextView
-            android:id="@+id/assignment_item_subject"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/header_icon"
-            android:textSize="13sp"
-            android:maxLines="1"
-            android:ellipsize="end" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
             <TextView
-                android:id="@+id/assignment_item_priority"
-                android:layout_width="wrap_content"
+                android:id="@+id/assignment_item_subject"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
+                android:textColor="@color/header_icon"
                 android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/assignment_item_status"
@@ -74,42 +57,66 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:textSize="12sp" />
+                android:paddingVertical="2dp"
+                android:clickable="true"
+                android:focusable="false"
+                android:focusableInTouchMode="false"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/assignment_item_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/header_title"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
         <TextView
             android:id="@+id/assignment_item_due"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="3dp"
             android:drawableStart="@drawable/ic_form_clock"
-            android:drawablePadding="6dp"
-            android:gravity="center_vertical"
-            android:textSize="13sp"
-            android:textColor="@color/header_icon" />
-
-        <TextView
-            android:id="@+id/assignment_item_reminder"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:drawableStart="@drawable/ic_form_reminder"
-            android:drawablePadding="6dp"
+            android:drawablePadding="5dp"
             android:gravity="center_vertical"
             android:textSize="12sp"
-            android:textColor="@color/header_subtitle" />
+            android:textColor="@color/header_icon"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
     </LinearLayout>
 
     <TextView
+        android:id="@+id/assignment_item_study"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="48dp"
+        android:minHeight="40dp"
+        android:layout_marginStart="6dp"
+        android:paddingHorizontal="12dp"
+        android:gravity="center"
+        android:background="@drawable/bg_calendar_selected"
+        android:text="@string/assignment_btn_study"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="@color/white"
+        android:clickable="true"
+        android:focusable="false"
+        android:focusableInTouchMode="false" />
+
+    <TextView
         android:id="@+id/assignment_item_more"
-        android:layout_width="48dp"
+        android:layout_width="32dp"
         android:layout_height="48dp"
         android:gravity="center"
         android:text="@string/assignment_more_glyph"
-        android:textSize="22sp"
+        android:textSize="20sp"
         android:textColor="@color/header_icon"
         android:clickable="true"
         android:focusable="false"

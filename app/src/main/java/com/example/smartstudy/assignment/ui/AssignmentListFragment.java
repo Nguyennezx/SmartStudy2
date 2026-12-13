@@ -1,17 +1,22 @@
 package com.example.smartstudy.assignment.ui;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -30,8 +35,9 @@ import com.example.smartstudy.R;
 import com.example.smartstudy.assignment.data.Assignment;
 import com.example.smartstudy.assignment.data.AssignmentRules;
 import com.example.smartstudy.assignment.reminder.AssignmentReminderCoordinator;
+import com.example.smartstudy.study.StudyFragment;
+import com.example.smartstudy.study.data.StudyRules;
 import com.example.smartstudy.subject.data.Subject;
-import com.example.smartstudy.subject.ui.SubjectActivity;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -45,7 +51,10 @@ public final class AssignmentListFragment extends Fragment {
     private View screen;
     private AssignmentListViewModel viewModel;
     private AssignmentAdapter adapter;
+    private EditText searchInput;
+    private View searchClear;
     private Spinner subjectSpinner;
+    private Spinner sortSpinner;
     private TextView summaryView;
     private View statusContainer;
     private TextView statusText;
@@ -53,6 +62,8 @@ public final class AssignmentListFragment extends Fragment {
     private AlertDialog activeDialog;
 
     private boolean suppressSpinnerCallback;
+    private boolean suppressSortCallback;
+    private boolean suppressSearchCallback;
     private List<Subject> spinnerSubjects = new ArrayList<>();
     private final List<Long> renderedSubjectIds = new ArrayList<>();
 
@@ -61,8 +72,33 @@ public final class AssignmentListFragment extends Fragment {
                     new ActivityResultContracts.RequestPermission(),
                     granted -> AssignmentReminderCoordinator.refresh(requireContext()));
 
+    private final ActivityResultLauncher<Intent> editorLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+                            return;
+                        }
+                        Intent data = result.getData();
+                        if (data.getBooleanExtra(AssignmentEditActivity.RESULT_START_POMODORO, false)) {
+                            long aid = data.getLongExtra(AssignmentEditActivity.RESULT_ASSIGNMENT_ID, 0L);
+                            long sid = data.getLongExtra(AssignmentEditActivity.RESULT_SUBJECT_ID, 0L);
+                            String goal = data.getStringExtra(AssignmentEditActivity.RESULT_GOAL_TITLE);
+                            if (getParentFragment() instanceof StudyFragment) {
+                                ((StudyFragment) getParentFragment())
+                                        .openPomodoroForAssignment(aid, sid, goal);
+                            }
+                        }
+                    });
+
     public static AssignmentListFragment newInstance() {
         return new AssignmentListFragment();
+    }
+
+    public void refreshNow() {
+        if (viewModel != null) {
+            viewModel.reload();
+        }
     }
 
     @Nullable
@@ -72,7 +108,10 @@ public final class AssignmentListFragment extends Fragment {
             @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
         screen = inflater.inflate(R.layout.fragment_assignment_list, container, false);
+        searchInput = screen.findViewById(R.id.assignment_search_input);
+        searchClear = screen.findViewById(R.id.assignment_search_clear);
         subjectSpinner = screen.findViewById(R.id.assignment_subject_filter);
+        sortSpinner = screen.findViewById(R.id.assignment_sort_spinner);
         summaryView = screen.findViewById(R.id.assignment_summary);
         statusContainer = screen.findViewById(R.id.assignment_status_container);
         statusText = screen.findViewById(R.id.assignment_status_text);
@@ -80,8 +119,26 @@ public final class AssignmentListFragment extends Fragment {
 
         adapter = new AssignmentAdapter(new AssignmentAdapter.Listener() {
             @Override
-            public void onToggleDone(Assignment assignment) {
-                viewModel.toggleDone(assignment);
+            public void onSetDone(Assignment assignment, boolean done) {
+                viewModel.setDone(assignment.getId(), done);
+            }
+
+            @Override
+            public void onCycleStatus(Assignment assignment) {
+                String next = AssignmentRules.nextStatus(assignment.getStatus());
+                viewModel.updateStatus(assignment.getId(), next, () -> {
+                    if (isAdded()) {
+                        Toast.makeText(
+                                requireContext(),
+                                getString(R.string.assignment_status_changed, statusLabel(next)),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+
+            @Override
+            public void onStartStudy(Assignment assignment) {
+                startPomodoroForAssignment(assignment);
             }
 
             @Override
@@ -93,6 +150,57 @@ public final class AssignmentListFragment extends Fragment {
         ListView listView = screen.findViewById(R.id.assignment_list);
         listView.setAdapter(adapter);
         listView.setOnItemClickListener((parent, view, position, id) -> openEditor(id));
+        listView.setOnItemLongClickListener((parent, view, position, id) -> {
+            Assignment item = adapter.getItem(position);
+            if (item != null) {
+                showQuickActions(item);
+                return true;
+            }
+            return false;
+        });
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                String text = s == null ? "" : s.toString();
+                searchClear.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+                if (!suppressSearchCallback && viewModel != null) {
+                    viewModel.setSearchQuery(text);
+                }
+            }
+        });
+        searchClear.setOnClickListener(v -> searchInput.setText(""));
+
+        ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(
+                requireContext(),
+                android.R.layout.simple_spinner_dropdown_item,
+                new String[]{
+                        getString(R.string.assignment_sort_due),
+                        getString(R.string.assignment_sort_priority),
+                        getString(R.string.assignment_sort_newest)
+                });
+        sortSpinner.setAdapter(sortAdapter);
+        sortSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (suppressSortCallback || viewModel == null) {
+                    return;
+                }
+                viewModel.setSortMode(position);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
 
         subjectSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -144,6 +252,7 @@ public final class AssignmentListFragment extends Fragment {
             return;
         }
         renderSubjectSpinner(state.activeSubjects, state.subjectIdFilter);
+        renderSortAndSearch(state.sortMode, state.searchQuery);
         renderFilterTabs(state.filterMode);
 
         summaryView.setText(getString(
@@ -164,12 +273,7 @@ public final class AssignmentListFragment extends Fragment {
             emptyAction.setVisibility(View.GONE);
         } else if (state.visibleAssignments.isEmpty()) {
             statusContainer.setVisibility(View.VISIBLE);
-            if (state.activeSubjects.isEmpty() && state.allAssignments.isEmpty()) {
-                statusText.setText(R.string.assignment_empty_no_subjects);
-                emptyAction.setText(R.string.assignment_manage_subjects);
-                emptyAction.setOnClickListener(v -> startActivity(new Intent(requireContext(), SubjectActivity.class)));
-                emptyAction.setVisibility(View.VISIBLE);
-            } else if (state.allAssignments.isEmpty()) {
+            if (state.allAssignments.isEmpty()) {
                 statusText.setText(R.string.assignment_empty_all);
                 emptyAction.setText(R.string.study_add_assignment);
                 emptyAction.setOnClickListener(v -> openEditor(0L));
@@ -218,6 +322,24 @@ public final class AssignmentListFragment extends Fragment {
         }
     }
 
+    private void renderSortAndSearch(int sortMode, String searchQuery) {
+        int clampedSort = Math.max(0, Math.min(sortMode, 2));
+        if (sortSpinner.getSelectedItemPosition() != clampedSort) {
+            suppressSortCallback = true;
+            sortSpinner.setSelection(clampedSort, false);
+            suppressSortCallback = false;
+        }
+        String currentText = searchInput.getText().toString();
+        String desiredText = searchQuery == null ? "" : searchQuery;
+        if (!currentText.equals(desiredText)) {
+            suppressSearchCallback = true;
+            searchInput.setText(desiredText);
+            searchInput.setSelection(desiredText.length());
+            suppressSearchCallback = false;
+        }
+        searchClear.setVisibility(desiredText.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
     private void renderFilterTabs(int activeMode) {
         int[] filterIds = filterTabIds();
         for (int i = 0; i < filterIds.length; i++) {
@@ -235,6 +357,10 @@ public final class AssignmentListFragment extends Fragment {
         List<String> labels = new ArrayList<>();
         List<Runnable> actions = new ArrayList<>();
 
+        if (!assignment.isDone()) {
+            labels.add(getString(R.string.assignment_action_start_pomodoro));
+            actions.add(() -> startPomodoroForAssignment(assignment));
+        }
         if (!Assignment.STATUS_TODO.equals(assignment.getStatus())) {
             labels.add(getString(R.string.assignment_action_mark_todo));
             actions.add(() -> viewModel.updateStatus(assignment.getId(), Assignment.STATUS_TODO));
@@ -276,12 +402,24 @@ public final class AssignmentListFragment extends Fragment {
                 .show();
     }
 
+    private void startPomodoroForAssignment(Assignment assignment) {
+        if (getParentFragment() instanceof StudyFragment) {
+            long targetSubjectId = assignment.isSubjectArchived()
+                    ? StudyRules.SUBJECT_GENERAL_UNSPECIFIED
+                    : assignment.getSubjectId();
+            ((StudyFragment) getParentFragment())
+                    .openPomodoroForAssignment(
+                            assignment.getId(), targetSubjectId, assignment.getTitle());
+        }
+    }
+
     private void openEditor(long assignmentId) {
         Intent intent = new Intent(requireContext(), AssignmentEditActivity.class);
+        intent.putExtra(AssignmentEditActivity.EXTRA_FROM_STUDY_LIST, true);
         if (assignmentId > 0) {
             intent.putExtra(AssignmentEditActivity.EXTRA_ASSIGNMENT_ID, assignmentId);
         }
-        startActivity(intent);
+        editorLauncher.launch(intent);
     }
 
     private void maybeRequestNotificationPermission(List<Assignment> assignments) {
@@ -308,6 +446,16 @@ public final class AssignmentListFragment extends Fragment {
         }
         prefs.edit().putBoolean(KEY_ASKED_NOTIFICATION, true).apply();
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    private String statusLabel(String status) {
+        if (Assignment.STATUS_DONE.equals(status)) {
+            return getString(R.string.assignment_status_done);
+        }
+        if (Assignment.STATUS_IN_PROGRESS.equals(status)) {
+            return getString(R.string.assignment_status_in_progress);
+        }
+        return getString(R.string.assignment_status_todo);
     }
 
     private static int[] filterTabIds() {

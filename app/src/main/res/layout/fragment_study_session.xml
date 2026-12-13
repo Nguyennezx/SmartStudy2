@@ -111,6 +111,29 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="6dp"
+                android:text="@string/study_label_assignment"
+                android:textColor="@color/header_icon"
+                android:textSize="13sp" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_calendar_outline">
+
+                <Spinner
+                    android:id="@+id/study_input_assignment"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:saveEnabled="false" />
+
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="6dp"
                 android:text="@string/study_label_subject"
                 android:textColor="@color/header_icon"
                 android:textSize="13sp" />
@@ -527,11 +550,16 @@
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/study_belt_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:layout_marginTop="6dp"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:background="@drawable/bg_study_phase_pill"
                     android:text="@string/study_belt_placeholder"
                     android:textColor="@color/header_icon"

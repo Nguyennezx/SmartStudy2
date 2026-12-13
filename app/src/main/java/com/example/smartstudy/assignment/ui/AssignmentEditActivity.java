@@ -29,16 +29,20 @@ import com.example.smartstudy.R;
 import com.example.smartstudy.assignment.data.Assignment;
 import com.example.smartstudy.assignment.data.AssignmentDAO;
 import com.example.smartstudy.assignment.data.AssignmentRules;
+import com.example.smartstudy.main.MainActivity;
+import com.example.smartstudy.notifications.NotificationInbox;
 import com.example.smartstudy.subject.data.Subject;
 import com.example.smartstudy.subject.data.SubjectDAO;
 import com.example.smartstudy.subject.ui.SubjectActivity;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +52,11 @@ import java.util.concurrent.Executors;
 /** Màn hình thêm hoặc chỉnh sửa chi tiết một bài tập và hạn nộp. */
 public final class AssignmentEditActivity extends AppCompatActivity {
     public static final String EXTRA_ASSIGNMENT_ID = "extra_assignment_id";
+    public static final String EXTRA_FROM_STUDY_LIST = "extra_from_study_list";
+    public static final String RESULT_START_POMODORO = "result_start_pomodoro";
+    public static final String RESULT_ASSIGNMENT_ID = "result_assignment_id";
+    public static final String RESULT_SUBJECT_ID = "result_subject_id";
+    public static final String RESULT_GOAL_TITLE = "result_goal_title";
 
     private static final Locale VI_LOCALE = new Locale("vi", "VN");
     private static final DateTimeFormatter DATE_FORMATTER =
@@ -66,12 +75,19 @@ public final class AssignmentEditActivity extends AppCompatActivity {
     private EditText descriptionInput;
     private Button dateButton;
     private Button timeButton;
+    private View quickTodayButton;
+    private View quickTomorrowButton;
+    private View quickWeekendButton;
     private View clearDueButton;
     private TextView reminderHintView;
     private TextView statusView;
     private TextView zoneNoteView;
     private View deleteButton;
+    private View openPomodoroButton;
     private View saveButton;
+
+    private String existingTitle = "";
+    private boolean existingSubjectArchived;
 
     private String selectedPriority = Assignment.PRIORITY_MEDIUM;
     private String selectedStatus = Assignment.STATUS_TODO;
@@ -106,11 +122,15 @@ public final class AssignmentEditActivity extends AppCompatActivity {
         descriptionInput = findViewById(R.id.assignment_input_description);
         dateButton = findViewById(R.id.assignment_input_date);
         timeButton = findViewById(R.id.assignment_input_time);
+        quickTodayButton = findViewById(R.id.assignment_due_quick_today);
+        quickTomorrowButton = findViewById(R.id.assignment_due_quick_tomorrow);
+        quickWeekendButton = findViewById(R.id.assignment_due_quick_weekend);
         clearDueButton = findViewById(R.id.assignment_clear_due);
         reminderHintView = findViewById(R.id.assignment_reminder_hint);
         statusView = findViewById(R.id.assignment_edit_status);
         zoneNoteView = findViewById(R.id.assignment_edit_zone);
         deleteButton = findViewById(R.id.assignment_delete);
+        openPomodoroButton = findViewById(R.id.assignment_open_pomodoro);
         saveButton = findViewById(R.id.assignment_save);
 
         TextView pageTitle = findViewById(R.id.assignment_edit_page_title);
@@ -140,7 +160,12 @@ public final class AssignmentEditActivity extends AppCompatActivity {
 
         dateButton.setOnClickListener(v -> openDatePicker());
         timeButton.setOnClickListener(v -> openTimePicker());
+        quickTodayButton.setOnClickListener(v -> applyQuickDue(LocalDate.now(zone)));
+        quickTomorrowButton.setOnClickListener(v -> applyQuickDue(LocalDate.now(zone).plusDays(1)));
+        quickWeekendButton.setOnClickListener(v -> applyQuickDue(
+                LocalDate.now(zone).with(TemporalAdjusters.next(DayOfWeek.SUNDAY))));
         clearDueButton.setOnClickListener(v -> clearDue());
+        openPomodoroButton.setOnClickListener(v -> startPomodoroForCurrent());
         saveButton.setOnClickListener(v -> save());
         deleteButton.setOnClickListener(v -> confirmDelete());
 
@@ -200,7 +225,24 @@ public final class AssignmentEditActivity extends AppCompatActivity {
                 }
 
                 List<Subject> activeSubjects = new SubjectDAO(app).getActiveSubjects();
-                List<Subject> formSubjects = new ArrayList<>(activeSubjects);
+                boolean hasGeneralSubject = false;
+                for (Subject s : activeSubjects) {
+                    if (AssignmentDAO.DEFAULT_GENERAL_SUBJECT_NAME
+                            .equalsIgnoreCase(s.getName().trim())) {
+                        hasGeneralSubject = true;
+                        break;
+                    }
+                }
+                List<Subject> formSubjects = new ArrayList<>();
+                if (!hasGeneralSubject) {
+                    formSubjects.add(new Subject(
+                            AssignmentRules.SUBJECT_GENERAL_UNSPECIFIED,
+                            getString(R.string.assignment_subject_general),
+                            null,
+                            "#6C7EE1",
+                            false));
+                }
+                formSubjects.addAll(activeSubjects);
                 if (existing != null && !containsSubject(formSubjects, existing.getSubjectId())) {
                     formSubjects.add(0, new Subject(
                             existing.getSubjectId(),
@@ -218,7 +260,7 @@ public final class AssignmentEditActivity extends AppCompatActivity {
                     loading = false;
                     zone = displayZone;
                     subjects = formSubjects;
-                    populate(existing, activeSubjects.isEmpty());
+                    populate(existing);
                     loaded = true;
                     setControlsEnabled(true);
                 });
@@ -238,27 +280,21 @@ public final class AssignmentEditActivity extends AppCompatActivity {
         });
     }
 
-    private void populate(Assignment existing, boolean noActiveSubjects) {
+    private void populate(Assignment existing) {
+        existingTitle = existing != null ? existing.getTitle() : "";
+        existingSubjectArchived = existing != null && existing.isSubjectArchived();
         long preferredSubjectId = draft != null
-                ? draft.getLong("subject_id", 0L)
-                : (existing != null ? existing.getSubjectId() : (subjects.isEmpty() ? 0L : subjects.get(0).getId()));
+                ? draft.getLong("subject_id", AssignmentRules.SUBJECT_GENERAL_UNSPECIFIED)
+                : (existing != null
+                        ? existing.getSubjectId()
+                        : (subjects.isEmpty() ? AssignmentRules.SUBJECT_GENERAL_UNSPECIFIED : subjects.get(0).getId()));
 
-        int selectedIndex = -1;
+        int selectedIndex = 0;
         for (int i = 0; i < subjects.size(); i++) {
             if (subjects.get(i).getId() == preferredSubjectId) {
                 selectedIndex = i;
                 break;
             }
-        }
-        if (selectedIndex < 0) {
-            subjects = new ArrayList<>(subjects);
-            subjects.add(0, new Subject(
-                    0L,
-                    getString(R.string.assignment_select_subject),
-                    null,
-                    "#6C7EE1",
-                    false));
-            selectedIndex = 0;
         }
         subjectSpinner.setAdapter(new AssignmentSubjectAdapter(this, subjects));
         subjectSpinner.setSelection(selectedIndex);
@@ -308,12 +344,7 @@ public final class AssignmentEditActivity extends AppCompatActivity {
         renderDuePickers();
 
         zoneNoteView.setText(getString(R.string.assignment_zone_note, zone.getId()));
-
-        if (noActiveSubjects && existing == null) {
-            showStatus(getString(R.string.assignment_no_subject_warning));
-        } else {
-            statusView.setVisibility(View.GONE);
-        }
+        statusView.setVisibility(View.GONE);
         draft = null;
     }
 
@@ -379,6 +410,10 @@ public final class AssignmentEditActivity extends AppCompatActivity {
         styleSegment(R.id.assignment_status_todo_btn, Assignment.STATUS_TODO.equals(selectedStatus));
         styleSegment(R.id.assignment_status_in_progress_btn, Assignment.STATUS_IN_PROGRESS.equals(selectedStatus));
         styleSegment(R.id.assignment_status_done_btn, Assignment.STATUS_DONE.equals(selectedStatus));
+        if (openPomodoroButton != null) {
+            boolean showPomodoro = assignmentId > 0 && !Assignment.STATUS_DONE.equals(selectedStatus);
+            openPomodoroButton.setVisibility(showPomodoro ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void styleSegment(int viewId, boolean selected) {
@@ -422,6 +457,12 @@ public final class AssignmentEditActivity extends AppCompatActivity {
                 selectedMinute % 60,
                 true);
         timeDialog.show();
+    }
+
+    private void applyQuickDue(LocalDate date) {
+        selectedDate = date;
+        selectedMinute = 23 * 60 + 59;
+        renderDuePickers();
     }
 
     private void clearDue() {
@@ -493,6 +534,47 @@ public final class AssignmentEditActivity extends AppCompatActivity {
         }
     }
 
+    private void startPomodoroForCurrent() {
+        if (!loaded || loading || viewModel.isBusy() || assignmentId <= 0) {
+            return;
+        }
+        int subjectPos = subjectSpinner.getSelectedItemPosition();
+        long subjectId = (subjectPos < 0 || subjectPos >= subjects.size())
+                ? 0L
+                : subjects.get(subjectPos).getId();
+        if (existingSubjectArchived) {
+            subjectId = 0L;
+        }
+        String typedTitle = titleInput.getText().toString().trim();
+        String goalTitle = typedTitle.isEmpty() ? existingTitle : typedTitle;
+
+        if (getIntent().getBooleanExtra(EXTRA_FROM_STUDY_LIST, false)) {
+            Intent data = new Intent();
+            data.putExtra(RESULT_START_POMODORO, true);
+            data.putExtra(RESULT_ASSIGNMENT_ID, assignmentId);
+            data.putExtra(RESULT_SUBJECT_ID, subjectId);
+            data.putExtra(RESULT_GOAL_TITLE, goalTitle);
+            setResult(RESULT_OK, data);
+            finish();
+        } else {
+            if (Assignment.STATUS_TODO.equals(selectedStatus)) {
+                final long idToStart = assignmentId;
+                final Context app = getApplicationContext();
+                loader.execute(() -> {
+                    try {
+                        new AssignmentDAO(app).updateStatus(idToStart, Assignment.STATUS_IN_PROGRESS);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+            Intent mainIntent = new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .putExtra(MainActivity.EXTRA_INBOX_KIND, NotificationInbox.Kind.POMODORO.name());
+            startActivity(mainIntent);
+            finish();
+        }
+    }
+
     private void confirmDelete() {
         if (!loaded || loading || viewModel.isBusy() || assignmentId <= 0) {
             return;
@@ -550,10 +632,14 @@ public final class AssignmentEditActivity extends AppCompatActivity {
         descriptionInput.setEnabled(active);
         dateButton.setEnabled(active);
         timeButton.setEnabled(active);
+        quickTodayButton.setEnabled(active);
+        quickTomorrowButton.setEnabled(active);
+        quickWeekendButton.setEnabled(active);
         clearDueButton.setEnabled(active);
         reminderSpinner.setEnabled(active && selectedDate != null);
         saveButton.setEnabled(active);
         deleteButton.setEnabled(active);
+        openPomodoroButton.setEnabled(active);
         findViewById(R.id.assignment_edit_back).setEnabled(!viewModel.isBusy());
         findViewById(R.id.assignment_edit_manage_subjects).setEnabled(!viewModel.isBusy());
     }

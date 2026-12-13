@@ -23,6 +23,7 @@ import com.example.smartstudy.statistics.data.PostureStatsCalculator;
 import com.example.smartstudy.statistics.ui.PostureBarChartView;
 import com.example.smartstudy.statistics.ui.PostureDonutView;
 import com.example.smartstudy.statistics.ui.PostureSessionAdapter;
+import com.example.smartstudy.study.statistics.StudyStatisticsFragment;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -34,6 +35,7 @@ import java.time.format.DateTimeFormatter;
 
 public class StatisticsFragment extends Fragment {
     private static final String STATE_SHOW_POSTURE = "statistics.showPosture";
+    private static final String TAG_STUDY_STATS = "statistics.studyFragment";
     private static final int COLOR_TAB_ACTIVE_BG = 0xFF5E6FF3;
     private static final int COLOR_TAB_INACTIVE_BG = 0x00000000;
     private static final int COLOR_TAB_ACTIVE_FG = 0xFFFFFFFF;
@@ -69,9 +71,18 @@ public class StatisticsFragment extends Fragment {
         sessionList.addItemDecoration(new DividerItemDecoration(
                 requireContext(), DividerItemDecoration.VERTICAL));
 
+        if (getChildFragmentManager().findFragmentByTag(TAG_STUDY_STATS) == null) {
+            getChildFragmentManager()
+                    .beginTransaction()
+                    .replace(R.id.statistics_study_container,
+                            StudyStatisticsFragment.newInstance(), TAG_STUDY_STATS)
+                    .commit();
+        }
+
         view.findViewById(R.id.statistics_tab_study).setOnClickListener(v -> {
             showPostureTab = false;
             renderTabToggle(view);
+            refreshStudyTab();
         });
         view.findViewById(R.id.statistics_tab_posture).setOnClickListener(v -> {
             showPostureTab = true;
@@ -92,6 +103,14 @@ public class StatisticsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         if (mViewModel != null) mViewModel.refresh();
+        refreshStudyTab();
+    }
+
+    private void refreshStudyTab() {
+        Fragment study = getChildFragmentManager().findFragmentByTag(TAG_STUDY_STATS);
+        if (study instanceof StudyStatisticsFragment) {
+            ((StudyStatisticsFragment) study).refreshNow();
+        }
     }
 
     @Override

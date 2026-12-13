@@ -13,6 +13,8 @@ import java.util.List;
 
 /** DAO thao tác SQLite cho bảng assignments qua DatabaseHelper dùng chung. */
 public final class AssignmentDAO {
+    public static final String DEFAULT_GENERAL_SUBJECT_NAME = "Tự học";
+
     public static final class StatusCounts {
         public final int todo;
         public final int inProgress;
@@ -155,12 +157,18 @@ public final class AssignmentDAO {
         long id;
         db.beginTransaction();
         try {
-            requireSubject(db, subjectId, true);
             long now = Math.max(0L, System.currentTimeMillis());
+            long resolvedSubjectId;
+            if (subjectId == AssignmentRules.SUBJECT_GENERAL_UNSPECIFIED) {
+                resolvedSubjectId = resolveOrCreateGeneralSubject(db, now);
+            } else {
+                requireSubject(db, subjectId, true);
+                resolvedSubjectId = subjectId;
+            }
             Long completedAtMs = AssignmentRules.resolveCompletedAtMs(cleanStatus, null, now);
 
             ContentValues values = new ContentValues();
-            values.put("subject_id", subjectId);
+            values.put("subject_id", resolvedSubjectId);
             values.put("title", cleanTitle);
             putNullableString(values, "description", cleanDesc);
             putNullableLong(values, "due_at_ms", dueAtMs);
@@ -216,15 +224,21 @@ public final class AssignmentDAO {
                 existingCompletedAtMs = cursor.isNull(2) ? null : cursor.getLong(2);
             }
 
-            boolean subjectChanged = subjectId != currentSubjectId;
-            requireSubject(db, subjectId, subjectChanged);
-
             long now = Math.max(createdAtMs, System.currentTimeMillis());
+            long resolvedSubjectId;
+            if (subjectId == AssignmentRules.SUBJECT_GENERAL_UNSPECIFIED) {
+                resolvedSubjectId = resolveOrCreateGeneralSubject(db, now);
+            } else {
+                boolean subjectChanged = subjectId != currentSubjectId;
+                requireSubject(db, subjectId, subjectChanged);
+                resolvedSubjectId = subjectId;
+            }
+
             Long completedAtMs = AssignmentRules.resolveCompletedAtMs(
                     cleanStatus, existingCompletedAtMs, now);
 
             ContentValues values = new ContentValues();
-            values.put("subject_id", subjectId);
+            values.put("subject_id", resolvedSubjectId);
             values.put("title", cleanTitle);
             putNullableString(values, "description", cleanDesc);
             putNullableLong(values, "due_at_ms", dueAtMs);
@@ -301,6 +315,26 @@ public final class AssignmentDAO {
         if (appContext != null) {
             AssignmentReminderCoordinator.assignmentDeleted(appContext, id);
         }
+    }
+
+    private static long resolveOrCreateGeneralSubject(SQLiteDatabase db, long nowMs) {
+        try (Cursor existing = db.rawQuery(
+                "SELECT id FROM subjects WHERE lower(trim(name)) = lower(?) AND is_archived = 0 "
+                        + "ORDER BY id ASC LIMIT 1",
+                new String[]{DEFAULT_GENERAL_SUBJECT_NAME})) {
+            if (existing.moveToFirst()) {
+                return existing.getLong(0);
+            }
+        }
+        ContentValues values = new ContentValues();
+        values.putNull("semester_id");
+        values.put("name", DEFAULT_GENERAL_SUBJECT_NAME);
+        values.putNull("teacher_name");
+        values.put("color_hex", "#6C7EE1");
+        values.put("is_archived", 0);
+        values.put("created_at_ms", nowMs);
+        values.put("updated_at_ms", nowMs);
+        return db.insertOrThrow("subjects", null, values);
     }
 
     private void requireSubject(SQLiteDatabase db, long subjectId, boolean mustBeActive) {

@@ -10,8 +10,15 @@
 
     <string name="assignment_all_subjects">Tất cả môn học</string>
     <string name="assignment_select_subject">Chọn môn học</string>
+    <string name="assignment_subject_general">Tự học (không chọn môn)</string>
     <string name="assignment_subject_archived">%1$s (đã lưu trữ)</string>
     <string name="assignment_manage_subjects">Quản lý môn học</string>
+    <string name="assignment_search_hint">Tìm theo tên bài tập, ghi chú hoặc môn…</string>
+    <string name="assignment_search_clear_cd">Xóa từ khóa tìm kiếm</string>
+    <string name="assignment_clear_glyph" translatable="false">✕</string>
+    <string name="assignment_sort_due">Hạn gần nhất</string>
+    <string name="assignment_sort_priority">Ưu tiên cao</string>
+    <string name="assignment_sort_newest">Mới thêm</string>
 
     <string name="assignment_filter_all">Tất cả</string>
     <string name="assignment_filter_todo">Chưa làm</string>
@@ -40,6 +47,11 @@
     <string name="assignment_due_today">Hôm nay · %1$s</string>
     <string name="assignment_due_tomorrow">Ngày mai · %1$s</string>
     <string name="assignment_due_date">%1$s</string>
+    <string name="assignment_due_with_countdown">%1$s (%2$s)</string>
+    <string name="assignment_due_overdue_relative">%1$s · %2$s</string>
+    <string name="assignment_due_quick_today">Hôm nay</string>
+    <string name="assignment_due_quick_tomorrow">Ngày mai</string>
+    <string name="assignment_due_quick_weekend">Cuối tuần</string>
 
     <string name="assignment_remind_none">Không nhắc</string>
     <string name="assignment_remind_at_due">Đúng hạn nộp</string>
@@ -51,7 +63,13 @@
     <string name="assignment_remind_requires_due">Đặt ngày và giờ hạn nộp để bật nhắc hạn.</string>
 
     <string name="assignment_more_actions">Tùy chọn bài tập</string>
+    <string name="assignment_btn_study">Học</string>
+    <string name="assignment_btn_study_cd">Bắt đầu học bài %1$s</string>
     <string name="assignment_toggle_done_cd">Đánh dấu hoàn thành %1$s</string>
+    <string name="assignment_cycle_status_cd">Chuyển trạng thái %1$s</string>
+    <string name="assignment_status_changed">Đã chuyển sang: %1$s</string>
+    <string name="assignment_action_start_pomodoro">Học bài này bằng Pomodoro</string>
+    <string name="assignment_pomodoro_already_running">Đang có phiên học chạy. Kết thúc phiên hiện tại để đổi bài học.</string>
     <string name="assignment_action_mark_todo">Chuyển sang Chưa làm</string>
     <string name="assignment_action_mark_in_progress">Chuyển sang Đang làm</string>
     <string name="assignment_action_mark_done">Đánh dấu Hoàn thành</string>
@@ -67,7 +85,7 @@
 
     <string name="assignment_add_title">Thêm bài tập</string>
     <string name="assignment_edit_title">Sửa bài tập</string>
-    <string name="assignment_label_subject">Môn học *</string>
+    <string name="assignment_label_subject">Môn học (tùy chọn)</string>
     <string name="assignment_label_title">Tên bài tập *</string>
     <string name="assignment_hint_title">Ví dụ: Báo cáo chương 3</string>
     <string name="assignment_label_description">Ghi chú / mô tả</string>

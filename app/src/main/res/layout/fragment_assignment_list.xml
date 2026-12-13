@@ -5,21 +5,88 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="8dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:background="@drawable/bg_calendar_outline">
 
-        <Spinner
-            android:id="@+id/assignment_subject_filter"
-            android:layout_width="match_parent"
+        <EditText
+            android:id="@+id/assignment_search_input"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:saveEnabled="false" />
+            android:paddingHorizontal="12dp"
+            android:background="@null"
+            android:hint="@string/assignment_search_hint"
+            android:inputType="text"
+            android:singleLine="true"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:textSize="14sp"
+            android:textColor="@color/header_title"
+            android:textColorHint="@color/header_avatar_foreground" />
 
-    </FrameLayout>
+        <TextView
+            android:id="@+id/assignment_search_clear"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/assignment_clear_glyph"
+            android:contentDescription="@string/assignment_search_clear_cd"
+            android:textColor="@color/header_icon"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_weight="1.2"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_calendar_outline">
+
+            <Spinner
+                android:id="@+id/assignment_subject_filter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:saveEnabled="false" />
+
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_calendar_outline">
+
+            <Spinner
+                android:id="@+id/assignment_sort_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:saveEnabled="false" />
+
+        </FrameLayout>
+
+    </LinearLayout>
 
     <HorizontalScrollView
         android:layout_width="match_parent"
@@ -172,6 +239,6 @@
         android:paddingBottom="20dp"
         android:clipToPadding="false"
         android:divider="@android:color/transparent"
-        android:dividerHeight="10dp" />
+        android:dividerHeight="6dp" />
 
 </LinearLayout>

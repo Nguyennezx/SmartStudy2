@@ -10,6 +10,9 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.example.smartstudy.R;
+import com.example.smartstudy.assignment.data.Assignment;
+import com.example.smartstudy.assignment.data.AssignmentDAO;
 import com.example.smartstudy.notifications.NotificationInbox;
 import com.example.smartstudy.study.data.StudyRules;
 import com.example.smartstudy.study.data.StudyRuntimeCheckpoint;
@@ -24,6 +27,7 @@ import com.example.smartstudy.subject.data.SubjectDAO;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -39,7 +43,10 @@ public final class StudySessionViewModel extends AndroidViewModel {
         public final boolean busy;
         public final StudySettings settings;
         public final List<Subject> activeSubjects;
+        public final List<Assignment> openAssignments;
         public final StudySession activeSession;
+        public final long activeLinkedAssignmentId;
+        public final int assignmentSyncVersion;
         public final StudyRules.PomodoroPhase phase;
         public final int displayClockSeconds;
         public final int phaseTotalSeconds;
@@ -59,7 +66,10 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 boolean busy,
                 StudySettings settings,
                 List<Subject> activeSubjects,
+                List<Assignment> openAssignments,
                 StudySession activeSession,
+                long activeLinkedAssignmentId,
+                int assignmentSyncVersion,
                 StudyRules.PomodoroPhase phase,
                 int displayClockSeconds,
                 int phaseTotalSeconds,
@@ -77,7 +87,10 @@ public final class StudySessionViewModel extends AndroidViewModel {
             this.busy = busy;
             this.settings = settings;
             this.activeSubjects = activeSubjects;
+            this.openAssignments = openAssignments;
             this.activeSession = activeSession;
+            this.activeLinkedAssignmentId = activeLinkedAssignmentId;
+            this.assignmentSyncVersion = assignmentSyncVersion;
             this.phase = phase;
             this.displayClockSeconds = displayClockSeconds;
             this.phaseTotalSeconds = phaseTotalSeconds;
@@ -103,8 +116,11 @@ public final class StudySessionViewModel extends AndroidViewModel {
     private boolean busy;
     private StudySettings cachedSettings = StudySettings.defaults();
     private List<Subject> cachedSubjects = Collections.emptyList();
+    private List<Assignment> cachedOpenAssignments = Collections.emptyList();
     private List<StudySession> cachedRecent = Collections.emptyList();
     private StudySession activeSession;
+    private long activeLinkedAssignmentId = 0L;
+    private int assignmentSyncVersion = 0;
     private String pomodoroOwner;
     private long todayBaseWithoutActiveSeconds;
     private long activeDayStartMs;
@@ -150,8 +166,9 @@ public final class StudySessionViewModel extends AndroidViewModel {
         super(application);
         runtimeCheckpoint = new StudyRuntimeCheckpoint(application);
         state.setValue(new UiState(
-                true, false, cachedSettings, cachedSubjects, null,
-                phase, cachedSettings.getFocusBlockSeconds(), cachedSettings.getFocusBlockSeconds(),
+                true, false, cachedSettings, cachedSubjects, cachedOpenAssignments,
+                null, 0L, 0, phase, cachedSettings.getFocusBlockSeconds(),
+                cachedSettings.getFocusBlockSeconds(),
                 0, 0, 0, 0, 0L, cachedRecent, cachedZone, "", "", 0));
     }
 
@@ -166,10 +183,12 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 StudySettingsDAO settingsDAO = new StudySettingsDAO(getApplication());
                 StudySessionDAO sessionDAO = new StudySessionDAO(getApplication());
                 SubjectDAO subjectDAO = new SubjectDAO(getApplication());
+                AssignmentDAO assignmentDAO = new AssignmentDAO(getApplication());
 
                 StudySettings loadedSettings = settingsDAO.getSettings();
                 ZoneId zone = safeZone(loadedSettings.getTimeZoneId());
                 List<Subject> loadedSubjects = subjectDAO.getActiveSubjects();
+                List<Assignment> loadedOpenAssignments = loadOpenAssignments(assignmentDAO);
                 List<StudySession> loadedRecent = sessionDAO.getRecentFinished(RECENT_LIMIT);
 
                 long nowMs = System.currentTimeMillis();
@@ -185,6 +204,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                     cachedSettings = loadedSettings;
                     cachedZone = zone;
                     cachedSubjects = loadedSubjects;
+                    cachedOpenAssignments = loadedOpenAssignments;
                     cachedRecent = loadedRecent;
                     activeDayStartMs = dayStart;
                     activeDayEndMs = dayEnd;
@@ -198,6 +218,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                             PomodoroReminders.cancel(getApplication(), owner);
                             runtimeCheckpoint.clear();
                             activeSession = null;
+                            activeLinkedAssignmentId = 0L;
                             todayBaseWithoutActiveSeconds = todaySum;
                             publish(false);
                         }
@@ -205,6 +226,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                         if (dbActive == null) {
                             stopTicker();
                             activeSession = null;
+                            activeLinkedAssignmentId = 0L;
                             todayBaseWithoutActiveSeconds = todaySum;
                         } else if (activeSession == null || activeSession.getId() != dbActive.getId()) {
                             pomodoroOwner = owner;
@@ -241,6 +263,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
 
         StudyRuntimeCheckpoint.Snapshot snap = runtimeCheckpoint.loadForSession(
                 dbActive.getId(), defFocus, defShort, defLong);
+        activeLinkedAssignmentId = snap != null ? snap.linkedAssignmentId : 0L;
         if (dbActive.isPomodoro()) {
             if (snap != null) {
                 phase = snap.phase;
@@ -289,7 +312,8 @@ public final class StudySessionViewModel extends AndroidViewModel {
                             longBreakRemainingSeconds,
                             completedFocusBlocks,
                             completedShortBreaks,
-                            completedLongBreaks);
+                            completedLongBreaks,
+                            activeLinkedAssignmentId);
                     mainHandler.post(() -> {
                         activeSession = paused;
                         busy = false;
@@ -312,7 +336,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
     }
 
     public void startSession(long subjectId, String goal, String mode) {
-        startSession(subjectId, goal, mode, StudyRules.PomodoroPhase.FOCUS);
+        startSession(subjectId, goal, mode, StudyRules.PomodoroPhase.FOCUS, 0L);
     }
 
     public void startSession(
@@ -320,6 +344,15 @@ public final class StudySessionViewModel extends AndroidViewModel {
             String goal,
             String mode,
             StudyRules.PomodoroPhase initialPhase) {
+        startSession(subjectId, goal, mode, initialPhase, 0L);
+    }
+
+    public void startSession(
+            long subjectId,
+            String goal,
+            String mode,
+            StudyRules.PomodoroPhase initialPhase,
+            long linkedAssignmentId) {
         if (busy) {
             return;
         }
@@ -337,6 +370,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                         ? initialPhase
                         : StudyRules.PomodoroPhase.FOCUS;
         final String owner = NotificationInbox.owner(getApplication());
+        final long targetAssignmentId = Math.max(0L, linkedAssignmentId);
         busy = true;
         notice = "";
         publish(false);
@@ -345,11 +379,21 @@ public final class StudySessionViewModel extends AndroidViewModel {
             try {
                 StudySettingsDAO settingsDAO = new StudySettingsDAO(getApplication());
                 StudySessionDAO sessionDAO = new StudySessionDAO(getApplication());
+                AssignmentDAO assignmentDAO = new AssignmentDAO(getApplication());
                 StudySettings currentSettings = settingsDAO.getSettings();
                 int plannedSeconds = Math.max(60, currentSettings.getFocusBlockSeconds());
                 StudySession started = sessionDAO.startSession(
                         subjectId, goal, mode, plannedSeconds, currentSettings);
+                boolean assignmentUpdated = false;
+                if (targetAssignmentId > 0L) {
+                    try {
+                        assignmentDAO.updateStatus(targetAssignmentId, Assignment.STATUS_IN_PROGRESS);
+                        assignmentUpdated = true;
+                    } catch (Exception ignored) {
+                    }
+                }
                 List<Subject> refreshedSubjects = new SubjectDAO(getApplication()).getActiveSubjects();
+                List<Assignment> refreshedOpenAssignments = loadOpenAssignments(assignmentDAO);
 
                 ZoneId zone = safeZone(currentSettings.getTimeZoneId());
                 long nowMs = System.currentTimeMillis();
@@ -361,17 +405,26 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 int initFocus = started.isPomodoro() ? started.getFocusBlockSeconds() : 0;
                 int initShort = started.getShortBreakSeconds();
                 int initLong = started.getLongBreakSeconds();
-                runtimeCheckpoint.save(started.getId(), startPhase, initFocus, initShort, initLong, 0, 0, 0);
+                long savedAssignmentId = assignmentUpdated ? targetAssignmentId : 0L;
+                runtimeCheckpoint.save(
+                        started.getId(), startPhase, initFocus, initShort, initLong,
+                        0, 0, 0, savedAssignmentId);
 
+                final boolean notifyAssignmentSync = assignmentUpdated;
                 mainHandler.post(() -> {
                     if (!NotificationInbox.isCurrentOwner(getApplication(), owner)) return;
                     cachedSettings = currentSettings;
                     cachedSubjects = refreshedSubjects;
+                    cachedOpenAssignments = refreshedOpenAssignments;
                     cachedZone = zone;
                     activeDayStartMs = dayStart;
                     activeDayEndMs = dayEnd;
                     todayBaseWithoutActiveSeconds = Math.max(0L, todaySum - started.getFocusSeconds());
                     activeSession = started;
+                    activeLinkedAssignmentId = savedAssignmentId;
+                    if (notifyAssignmentSync) {
+                        assignmentSyncVersion++;
+                    }
                     pomodoroOwner = owner;
                     phase = startPhase;
                     focusRemainingSeconds = initFocus;
@@ -446,7 +499,8 @@ public final class StudySessionViewModel extends AndroidViewModel {
                         longBreakRemainingSeconds,
                         completedFocusBlocks,
                         completedShortBreaks,
-                        completedLongBreaks);
+                        completedLongBreaks,
+                        activeLinkedAssignmentId);
                 mainHandler.post(() -> {
                     activeSession = paused;
                     busy = false;
@@ -523,7 +577,8 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 longBreakRemainingSeconds,
                 completedFocusBlocks,
                 completedShortBreaks,
-                completedLongBreaks);
+                completedLongBreaks,
+                activeLinkedAssignmentId);
         lastTickElapsedMs = SystemClock.elapsedRealtime();
         notice = "";
         publish(false);
@@ -538,6 +593,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
         }
         stopTicker();
         final long sessionId = activeSession.getId();
+        final long linkedId = activeLinkedAssignmentId;
         final int finalFocus = liveFocusSeconds;
         busy = true;
         publish(false);
@@ -545,15 +601,34 @@ public final class StudySessionViewModel extends AndroidViewModel {
         executor.execute(() -> {
             try {
                 StudySessionDAO sessionDAO = new StudySessionDAO(getApplication());
+                AssignmentDAO assignmentDAO = new AssignmentDAO(getApplication());
                 sessionDAO.finishSession(sessionId, finalFocus, terminalStatus);
+                boolean markedDone = false;
+                if (StudySession.STATUS_COMPLETED.equals(terminalStatus) && linkedId > 0L) {
+                    try {
+                        assignmentDAO.updateStatus(linkedId, Assignment.STATUS_DONE);
+                        markedDone = true;
+                    } catch (Exception ignored) {
+                    }
+                }
                 runtimeCheckpoint.clear();
 
                 List<StudySession> recent = sessionDAO.getRecentFinished(RECENT_LIMIT);
+                List<Assignment> refreshedOpenAssignments = loadOpenAssignments(assignmentDAO);
                 long todaySum = sessionDAO.getTodayFocusSeconds(activeDayStartMs, activeDayEndMs);
+                final String finalToast = markedDone
+                        ? getApplication().getString(R.string.study_session_saved_with_assignment_done)
+                        : successToast;
+                final boolean notifySync = markedDone;
 
                 mainHandler.post(() -> {
                     activeSession = null;
+                    activeLinkedAssignmentId = 0L;
                     cachedRecent = recent;
+                    cachedOpenAssignments = refreshedOpenAssignments;
+                    if (notifySync) {
+                        assignmentSyncVersion++;
+                    }
                     todayBaseWithoutActiveSeconds = todaySum;
                     phase = StudyRules.PomodoroPhase.FOCUS;
                     focusRemainingSeconds = 0;
@@ -566,7 +641,7 @@ public final class StudySessionViewModel extends AndroidViewModel {
                     secondsSinceCheckpoint = 0;
                     busy = false;
                     notice = "";
-                    toastMessage = successToast;
+                    toastMessage = finalToast;
                     publish(false);
                 });
             } catch (Exception failure) {
@@ -709,7 +784,8 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 longRemSnapshot,
                 blocksSnapshot,
                 shortSnapshot,
-                longSnapshot);
+                longSnapshot,
+                activeLinkedAssignmentId);
         executor.execute(() -> {
             try {
                 new StudySessionDAO(getApplication()).checkpointProgress(sessionId, focusSnapshot);
@@ -762,7 +838,10 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 busy,
                 cachedSettings,
                 cachedSubjects,
+                cachedOpenAssignments,
                 activeSession,
+                activeLinkedAssignmentId,
+                assignmentSyncVersion,
                 phase,
                 clockSeconds,
                 phaseTotal,
@@ -776,6 +855,17 @@ public final class StudySessionViewModel extends AndroidViewModel {
                 notice,
                 toastMessage,
                 phaseAlertEvent));
+    }
+
+    private static List<Assignment> loadOpenAssignments(AssignmentDAO dao) {
+        List<Assignment> all = dao.getAll();
+        List<Assignment> open = new ArrayList<>();
+        for (Assignment a : all) {
+            if (!a.isDone()) {
+                open.add(a);
+            }
+        }
+        return open;
     }
 
     private void updatePomodoroReminder() {

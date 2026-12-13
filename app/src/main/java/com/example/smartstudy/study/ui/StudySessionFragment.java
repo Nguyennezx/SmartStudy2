@@ -17,6 +17,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -35,7 +36,11 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.smartstudy.R;
+import com.example.smartstudy.assignment.data.Assignment;
+import com.example.smartstudy.device.ble.BleSession;
+import com.example.smartstudy.device.ble.SmartStudyBleClient;
 import com.example.smartstudy.schedule.reminder.ReminderCoordinator;
+import com.example.smartstudy.study.StudyFragment;
 import com.example.smartstudy.study.data.StudyRules;
 import com.example.smartstudy.study.data.StudySession;
 import com.example.smartstudy.study.data.StudySessionDAO;
@@ -43,6 +48,7 @@ import com.example.smartstudy.study.data.StudySettings;
 import com.example.smartstudy.study.reminder.PomodoroReminders;
 import com.example.smartstudy.subject.data.Subject;
 import com.example.smartstudy.subject.ui.SubjectActivity;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 
 import java.time.Instant;
@@ -60,6 +66,7 @@ public final class StudySessionFragment extends Fragment {
     private static final String STATE_LAST_ALERT = "study_last_alert_event";
     private static final String STATE_QUOTE_INDEX = "study_quote_index";
     private static final String STATE_RECENT_PAGE = "study_recent_page";
+    private static final String STATE_SELECTED_ASSIGNMENT_ID = "study_selected_assignment_id";
     private static final int RECENT_PAGE_SIZE = 5;
     private final ActivityResultLauncher<String> notificationPermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {});
@@ -109,6 +116,7 @@ public final class StudySessionFragment extends Fragment {
     private TextView activeSubjectView;
     private TextView activeGoalView;
     private TextView activeFocusSummaryView;
+    private TextView beltStatusView;
 
     private MaterialButton startButton;
     private MaterialButton pauseResumeButton;
@@ -120,6 +128,7 @@ public final class StudySessionFragment extends Fragment {
     private TextView todayProgressText;
     private ProgressBar todayProgressBar;
     private View setupCard;
+    private Spinner assignmentSpinner;
     private Spinner subjectSpinner;
     private TextView modeSummaryView;
     private EditText goalInput;
@@ -135,10 +144,15 @@ public final class StudySessionFragment extends Fragment {
 
     private String selectedMode = StudySession.MODE_POMODORO;
     private long selectedSubjectId = StudyRules.SUBJECT_GENERAL_UNSPECIFIED;
+    private long selectedAssignmentId = 0L;
     private boolean suppressSubjectCallback;
+    private boolean suppressAssignmentCallback;
     private List<Subject> spinnerSubjects = new ArrayList<>();
     private final List<Long> renderedSubjectIds = new ArrayList<>();
+    private List<Assignment> spinnerAssignments = new ArrayList<>();
+    private final List<Long> renderedAssignmentIds = new ArrayList<>();
     private int lastHandledAlertEvent;
+    private int lastHandledAssignmentSyncVersion;
     private int quoteIndex;
     private Boolean lastActiveState;
     private int recentPage = 0;
@@ -166,6 +180,7 @@ public final class StudySessionFragment extends Fragment {
             lastHandledAlertEvent = savedInstanceState.getInt(STATE_LAST_ALERT, 0);
             quoteIndex = savedInstanceState.getInt(STATE_QUOTE_INDEX, 0) % QUOTE_RES_IDS.length;
             recentPage = Math.max(0, savedInstanceState.getInt(STATE_RECENT_PAGE, 0));
+            selectedAssignmentId = Math.max(0L, savedInstanceState.getLong(STATE_SELECTED_ASSIGNMENT_ID, 0L));
         }
 
         quoteView.setText(QUOTE_RES_IDS[quoteIndex]);
@@ -179,6 +194,7 @@ public final class StudySessionFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(requireActivity()).get(StudySessionViewModel.class);
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
+        BleSession.get(requireContext()).getState().observe(getViewLifecycleOwner(), this::renderBeltStatus);
     }
 
     @Override
@@ -221,6 +237,7 @@ public final class StudySessionFragment extends Fragment {
         activeSubjectView = root.findViewById(R.id.study_active_subject);
         activeGoalView = root.findViewById(R.id.study_active_goal);
         activeFocusSummaryView = root.findViewById(R.id.study_active_focus_summary);
+        beltStatusView = root.findViewById(R.id.study_belt_status);
 
         startButton = root.findViewById(R.id.study_start_button);
         pauseResumeButton = root.findViewById(R.id.study_btn_pause_resume);
@@ -232,6 +249,7 @@ public final class StudySessionFragment extends Fragment {
         todayProgressText = root.findViewById(R.id.study_today_progress_text);
         todayProgressBar = root.findViewById(R.id.study_today_progress_bar);
         setupCard = root.findViewById(R.id.study_setup_card);
+        assignmentSpinner = root.findViewById(R.id.study_input_assignment);
         subjectSpinner = root.findViewById(R.id.study_input_subject);
         modeSummaryView = root.findViewById(R.id.study_mode_summary);
         goalInput = root.findViewById(R.id.study_input_goal);
@@ -262,6 +280,32 @@ public final class StudySessionFragment extends Fragment {
 
         screen.findViewById(R.id.study_manage_subjects).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SubjectActivity.class)));
+
+        assignmentSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (suppressAssignmentCallback || position < 0 || position >= spinnerAssignments.size()) {
+                    return;
+                }
+                Assignment chosen = spinnerAssignments.get(position);
+                if (chosen == null) {
+                    selectedAssignmentId = 0L;
+                    return;
+                }
+                selectedAssignmentId = chosen.getId();
+                selectedSubjectId = chosen.isSubjectArchived()
+                        ? StudyRules.SUBJECT_GENERAL_UNSPECIFIED
+                        : chosen.getSubjectId();
+                selectSubjectInSpinner(selectedSubjectId);
+                if (goalInput != null) {
+                    goalInput.setText(chosen.getTitle());
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
 
         subjectSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -333,6 +377,60 @@ public final class StudySessionFragment extends Fragment {
             }
             confirmCancel(state.liveFocusSeconds);
         });
+
+        beltStatusView.setOnClickListener(v -> {
+            if (getActivity() != null) {
+                BottomNavigationView nav = getActivity().findViewById(R.id.bottom_navigation);
+                if (nav != null) {
+                    nav.setSelectedItemId(R.id.nav_device);
+                }
+            }
+        });
+    }
+
+    public void refreshNow() {
+        if (viewModel != null) {
+            viewModel.refreshData();
+        }
+    }
+
+    public void prefillPomodoroDraft(long subjectId, String goalTitle) {
+        startPomodoroForAssignment(0L, subjectId, goalTitle);
+    }
+
+    public void prefillPomodoroDraft(long assignmentId, long subjectId, String goalTitle) {
+        startPomodoroForAssignment(assignmentId, subjectId, goalTitle);
+    }
+
+    /** Nhận bài tập từ tab Bài tập và tự động bắt đầu ngay phiên Pomodoro mới. */
+    public void startPomodoroForAssignment(long assignmentId, long subjectId, String goalTitle) {
+        if (viewModel != null) {
+            StudySessionViewModel.UiState current = viewModel.state().getValue();
+            if (current != null && current.activeSession != null) {
+                if (isAdded()) {
+                    Toast.makeText(
+                            requireContext(),
+                            R.string.assignment_pomodoro_already_running,
+                            Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+        }
+        selectedMode = StudySession.MODE_POMODORO;
+        selectedSubjectId = subjectId > 0 ? subjectId : StudyRules.SUBJECT_GENERAL_UNSPECIFIED;
+        selectedAssignmentId = Math.max(0L, assignmentId);
+        if (goalInput != null) {
+            goalInput.setText(goalTitle == null ? "" : goalTitle);
+        }
+        if (viewModel != null) {
+            viewModel.startSession(
+                    selectedSubjectId,
+                    goalTitle == null ? "" : goalTitle,
+                    StudySession.MODE_POMODORO,
+                    StudyRules.PomodoroPhase.FOCUS,
+                    selectedAssignmentId);
+            maybeRequestNotificationPermission(StudySession.MODE_POMODORO);
+        }
     }
 
     private void onStartClicked() {
@@ -342,8 +440,17 @@ public final class StudySessionFragment extends Fragment {
                 : spinnerSubjects.get(pos).getId();
 
         String goal = goalInput.getText().toString();
-        viewModel.startSession(subjectId, goal, selectedMode);
-        if (StudySession.MODE_POMODORO.equals(selectedMode) && Build.VERSION.SDK_INT >= 33
+        viewModel.startSession(
+                subjectId,
+                goal,
+                selectedMode,
+                StudyRules.PomodoroPhase.FOCUS,
+                selectedAssignmentId);
+        maybeRequestNotificationPermission(selectedMode);
+    }
+
+    private void maybeRequestNotificationPermission(String mode) {
+        if (StudySession.MODE_POMODORO.equals(mode) && Build.VERSION.SDK_INT >= 33 && isAdded()
                 && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
                 && !ReminderCoordinator.hasAskedNotificationPermission(requireContext())) {
@@ -381,9 +488,23 @@ public final class StudySessionFragment extends Fragment {
             if (isResumed() && !PomodoroReminders.canPost(requireContext())) playPhaseCue();
         }
 
+        if (state.assignmentSyncVersion > lastHandledAssignmentSyncVersion) {
+            lastHandledAssignmentSyncVersion = state.assignmentSyncVersion;
+            if (getParentFragment() instanceof StudyFragment) {
+                ((StudyFragment) getParentFragment()).refreshAssignments();
+            }
+        }
+
         boolean isActive = state.activeSession != null;
         boolean stateChanged = lastActiveState != null && lastActiveState != isActive;
         lastActiveState = isActive;
+
+        if (stateChanged && !isActive) {
+            selectedAssignmentId = 0L;
+            if (goalInput != null) {
+                goalInput.setText("");
+            }
+        }
 
         if (!isActive) {
             setupCard.setVisibility(View.VISIBLE);
@@ -528,9 +649,16 @@ public final class StudySessionFragment extends Fragment {
             suppressSubjectCallback = false;
         }
 
+        selectSubjectInSpinner(selectedSubjectId);
+        renderAssignmentSpinner(state.openAssignments);
+
+        renderModeSelector(state.settings);
+    }
+
+    private void selectSubjectInSpinner(long targetSubjectId) {
         int targetPos = 0;
         for (int i = 0; i < spinnerSubjects.size(); i++) {
-            if (spinnerSubjects.get(i).getId() == selectedSubjectId) {
+            if (spinnerSubjects.get(i).getId() == targetSubjectId) {
                 targetPos = i;
                 break;
             }
@@ -543,8 +671,51 @@ public final class StudySessionFragment extends Fragment {
             subjectSpinner.setSelection(targetPos, false);
             suppressSubjectCallback = false;
         }
+    }
 
-        renderModeSelector(state.settings);
+    private void renderAssignmentSpinner(List<Assignment> openAssignments) {
+        List<Long> newIds = new ArrayList<>();
+        newIds.add(0L);
+        if (openAssignments != null) {
+            for (Assignment a : openAssignments) {
+                newIds.add(a.getId());
+            }
+        }
+        if (!newIds.equals(renderedAssignmentIds)) {
+            renderedAssignmentIds.clear();
+            renderedAssignmentIds.addAll(newIds);
+            spinnerAssignments = new ArrayList<>();
+            spinnerAssignments.add(null);
+            List<String> labels = new ArrayList<>();
+            labels.add(getString(R.string.study_assignment_none));
+            if (openAssignments != null) {
+                for (Assignment a : openAssignments) {
+                    spinnerAssignments.add(a);
+                    labels.add(a.getTitle() + " · " + a.getSubjectName());
+                }
+            }
+            suppressAssignmentCallback = true;
+            assignmentSpinner.setAdapter(new ArrayAdapter<>(
+                    requireContext(), android.R.layout.simple_spinner_dropdown_item, labels));
+            suppressAssignmentCallback = false;
+        }
+
+        int targetPos = 0;
+        for (int i = 1; i < spinnerAssignments.size(); i++) {
+            Assignment item = spinnerAssignments.get(i);
+            if (item != null && item.getId() == selectedAssignmentId) {
+                targetPos = i;
+                break;
+            }
+        }
+        if (targetPos == 0) {
+            selectedAssignmentId = 0L;
+        }
+        if (assignmentSpinner.getSelectedItemPosition() != targetPos) {
+            suppressAssignmentCallback = true;
+            assignmentSpinner.setSelection(targetPos, false);
+            suppressAssignmentCallback = false;
+        }
     }
 
     private void renderModeSelector(StudySettings settings) {
@@ -718,6 +889,40 @@ public final class StudySessionFragment extends Fragment {
                 .show();
     }
 
+    private void renderBeltStatus(@Nullable SmartStudyBleClient.State bleState) {
+        if (beltStatusView == null || !isAdded()) {
+            return;
+        }
+        int textRes;
+        int colorRes;
+        if (bleState == null) {
+            textRes = R.string.study_belt_placeholder;
+            colorRes = R.color.header_icon;
+        } else if (bleState.phase == SmartStudyBleClient.Phase.READY) {
+            if (bleState.sensorError) {
+                textRes = R.string.study_belt_sensor_error;
+                colorRes = R.color.header_notification_dot;
+            } else if (bleState.evaluation != null && bleState.evaluation.badPosture) {
+                textRes = R.string.study_belt_connected_bad;
+                colorRes = R.color.header_notification_dot;
+            } else if (bleState.evaluation != null && bleState.evaluation.assessing()) {
+                textRes = R.string.study_belt_connected_good;
+                colorRes = R.color.PeriwinkleBlue;
+            } else {
+                textRes = R.string.study_belt_connected_idle;
+                colorRes = R.color.PeriwinkleBlue;
+            }
+        } else if (bleState.active()) {
+            textRes = R.string.study_belt_connecting;
+            colorRes = R.color.PeriwinkleBlue;
+        } else {
+            textRes = R.string.study_belt_placeholder;
+            colorRes = R.color.header_icon;
+        }
+        beltStatusView.setText(textRes);
+        beltStatusView.setTextColor(ContextCompat.getColor(requireContext(), colorRes));
+    }
+
     private void applySubjectDotColor(String colorHex) {
         int color;
         try {
@@ -777,6 +982,7 @@ public final class StudySessionFragment extends Fragment {
         outState.putInt(STATE_LAST_ALERT, lastHandledAlertEvent);
         outState.putInt(STATE_QUOTE_INDEX, quoteIndex);
         outState.putInt(STATE_RECENT_PAGE, recentPage);
+        outState.putLong(STATE_SELECTED_ASSIGNMENT_ID, selectedAssignmentId);
         super.onSaveInstanceState(outState);
     }
 
@@ -792,6 +998,7 @@ public final class StudySessionFragment extends Fragment {
     @Override
     public void onDestroyView() {
         dismissDialog();
+        beltStatusView = null;
         scrollView = null;
         screen = null;
         super.onDestroyView();

@@ -32,7 +32,9 @@ import java.util.Locale;
 /** Adapter danh sách bài tập dùng ViewHolder pattern cho ListView. */
 final class AssignmentAdapter extends BaseAdapter {
     interface Listener {
-        void onToggleDone(Assignment assignment);
+        void onSetDone(Assignment assignment, boolean done);
+        void onCycleStatus(Assignment assignment);
+        void onStartStudy(Assignment assignment);
         void onMoreClicked(Assignment assignment);
     }
 
@@ -101,13 +103,13 @@ final class AssignmentAdapter extends BaseAdapter {
 
         applyStripeColor(holder.stripe, item.getSubjectColorHex());
 
-        holder.doneCheck.setOnCheckedChangeListener(null);
+        holder.doneCheck.setOnClickListener(null);
         holder.doneCheck.setChecked(done);
         holder.doneCheck.setContentDescription(
                 context.getString(R.string.assignment_toggle_done_cd, item.getTitle()));
-        holder.doneCheck.setOnCheckedChangeListener((buttonView, isChecked) -> {
+        holder.doneCheck.setOnClickListener(v -> {
             if (listener != null) {
-                listener.onToggleDone(item);
+                listener.onSetDone(item, holder.doneCheck.isChecked());
             }
         });
 
@@ -124,8 +126,14 @@ final class AssignmentAdapter extends BaseAdapter {
                 ? context.getString(R.string.assignment_subject_archived, item.getSubjectName())
                 : item.getSubjectName());
 
-        bindPriorityBadge(context, holder.priority, item.getPriority());
         bindStatusBadge(context, holder.status, item.getStatus());
+        holder.status.setContentDescription(
+                context.getString(R.string.assignment_cycle_status_cd, item.getTitle()));
+        holder.status.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onCycleStatus(item);
+            }
+        });
 
         if (item.getDueAtMs() == null) {
             int neutralColor = ContextCompat.getColor(context, R.color.header_subtitle);
@@ -133,7 +141,7 @@ final class AssignmentAdapter extends BaseAdapter {
             holder.due.setTextColor(neutralColor);
             TextViewCompat.setCompoundDrawableTintList(holder.due, ColorStateList.valueOf(neutralColor));
         } else {
-            holder.due.setText(formatDueText(context, item.getDueAtMs(), overdue, nowMs));
+            holder.due.setText(formatDueText(context, item.getDueAtMs(), done, overdue, nowMs));
             int dueColor = ContextCompat.getColor(
                     context,
                     overdue ? R.color.header_notification_dot : R.color.header_icon);
@@ -141,13 +149,18 @@ final class AssignmentAdapter extends BaseAdapter {
             TextViewCompat.setCompoundDrawableTintList(holder.due, ColorStateList.valueOf(dueColor));
         }
 
-        if (!done && item.getDueAtMs() != null && item.getRemindBeforeMinutes() != null) {
-            holder.reminder.setVisibility(View.VISIBLE);
-            holder.reminder.setText(context.getString(
-                    R.string.assignment_remind_summary,
-                    formatRemindLabel(context, item.getRemindBeforeMinutes())));
+        if (done) {
+            holder.studyButton.setVisibility(View.GONE);
+            holder.studyButton.setOnClickListener(null);
         } else {
-            holder.reminder.setVisibility(View.GONE);
+            holder.studyButton.setVisibility(View.VISIBLE);
+            holder.studyButton.setContentDescription(
+                    context.getString(R.string.assignment_btn_study_cd, item.getTitle()));
+            holder.studyButton.setOnClickListener(v -> {
+                if (listener != null) {
+                    listener.onStartStudy(item);
+                }
+            });
         }
 
         holder.more.setOnClickListener(v -> {
@@ -176,27 +189,6 @@ final class AssignmentAdapter extends BaseAdapter {
         }
     }
 
-    private void bindPriorityBadge(Context context, TextView view, String priority) {
-        switch (priority) {
-            case Assignment.PRIORITY_HIGH:
-                view.setText(R.string.assignment_priority_high);
-                view.setBackgroundResource(R.drawable.bg_assignment_badge_high);
-                view.setTextColor(ContextCompat.getColor(context, R.color.header_notification_dot));
-                break;
-            case Assignment.PRIORITY_LOW:
-                view.setText(R.string.assignment_priority_low);
-                view.setBackgroundResource(R.drawable.bg_assignment_badge_low);
-                view.setTextColor(ContextCompat.getColor(context, R.color.header_icon));
-                break;
-            case Assignment.PRIORITY_MEDIUM:
-            default:
-                view.setText(R.string.assignment_priority_medium);
-                view.setBackgroundResource(R.drawable.bg_assignment_badge_medium);
-                view.setTextColor(ContextCompat.getColor(context, R.color.header_title));
-                break;
-        }
-    }
-
     private void bindStatusBadge(Context context, TextView view, String status) {
         switch (status) {
             case Assignment.STATUS_DONE:
@@ -218,21 +210,28 @@ final class AssignmentAdapter extends BaseAdapter {
         }
     }
 
-    private String formatDueText(Context context, long dueAtMs, boolean overdue, long nowMs) {
+    private String formatDueText(
+            Context context, long dueAtMs, boolean done, boolean overdue, long nowMs) {
         ZonedDateTime dueZoned = Instant.ofEpochMilli(dueAtMs).atZone(zone);
         LocalDate dueDate = dueZoned.toLocalDate();
         LocalDate today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate();
         String fullDateTime = dueZoned.format(DATE_TIME_FORMATTER);
-        if (overdue) {
-            return context.getString(R.string.assignment_due_overdue, fullDateTime);
-        }
+        String baseText;
         if (dueDate.equals(today)) {
-            return context.getString(R.string.assignment_due_today, dueZoned.format(TIME_FORMATTER));
+            baseText = context.getString(R.string.assignment_due_today, dueZoned.format(TIME_FORMATTER));
+        } else if (dueDate.equals(today.plusDays(1))) {
+            baseText = context.getString(R.string.assignment_due_tomorrow, dueZoned.format(TIME_FORMATTER));
+        } else {
+            baseText = context.getString(R.string.assignment_due_date, fullDateTime);
         }
-        if (dueDate.equals(today.plusDays(1))) {
-            return context.getString(R.string.assignment_due_tomorrow, dueZoned.format(TIME_FORMATTER));
+        if (done) {
+            return baseText;
         }
-        return context.getString(R.string.assignment_due_date, fullDateTime);
+        String relative = AssignmentRules.formatRelativeCountdown(dueAtMs, nowMs);
+        if (overdue) {
+            return context.getString(R.string.assignment_due_overdue_relative, relative, fullDateTime);
+        }
+        return context.getString(R.string.assignment_due_with_countdown, baseText, relative);
     }
 
     static String formatRemindLabel(Context context, int minutes) {
@@ -256,10 +255,9 @@ final class AssignmentAdapter extends BaseAdapter {
         final CheckBox doneCheck;
         final TextView title;
         final TextView subject;
-        final TextView priority;
         final TextView status;
         final TextView due;
-        final TextView reminder;
+        final TextView studyButton;
         final TextView more;
 
         ViewHolder(View root) {
@@ -267,10 +265,9 @@ final class AssignmentAdapter extends BaseAdapter {
             doneCheck = root.findViewById(R.id.assignment_item_done);
             title = root.findViewById(R.id.assignment_item_title);
             subject = root.findViewById(R.id.assignment_item_subject);
-            priority = root.findViewById(R.id.assignment_item_priority);
             status = root.findViewById(R.id.assignment_item_status);
             due = root.findViewById(R.id.assignment_item_due);
-            reminder = root.findViewById(R.id.assignment_item_reminder);
+            studyButton = root.findViewById(R.id.assignment_item_study);
             more = root.findViewById(R.id.assignment_item_more);
         }
     }

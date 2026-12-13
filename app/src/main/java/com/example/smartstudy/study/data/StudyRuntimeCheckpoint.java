@@ -15,6 +15,7 @@ public final class StudyRuntimeCheckpoint {
     private static final String KEY_COMPLETED_BLOCKS = "completed_focus_blocks";
     private static final String KEY_COMPLETED_SHORT_BREAKS = "completed_short_breaks";
     private static final String KEY_COMPLETED_LONG_BREAKS = "completed_long_breaks";
+    private static final String KEY_LINKED_ASSIGNMENT_ID = "linked_assignment_id";
     private static final String KEY_SAVED_AT = "saved_at_ms";
 
     public static final class Snapshot {
@@ -26,6 +27,7 @@ public final class StudyRuntimeCheckpoint {
         public final int completedFocusBlocks;
         public final int completedShortBreaks;
         public final int completedLongBreaks;
+        public final long linkedAssignmentId;
 
         Snapshot(
                 long sessionId,
@@ -35,7 +37,8 @@ public final class StudyRuntimeCheckpoint {
                 int longBreakRemainingSeconds,
                 int completedFocusBlocks,
                 int completedShortBreaks,
-                int completedLongBreaks) {
+                int completedLongBreaks,
+                long linkedAssignmentId) {
             this.sessionId = sessionId;
             this.phase = phase;
             this.focusRemainingSeconds = focusRemainingSeconds;
@@ -44,6 +47,7 @@ public final class StudyRuntimeCheckpoint {
             this.completedFocusBlocks = completedFocusBlocks;
             this.completedShortBreaks = completedShortBreaks;
             this.completedLongBreaks = completedLongBreaks;
+            this.linkedAssignmentId = linkedAssignmentId;
         }
     }
 
@@ -63,6 +67,28 @@ public final class StudyRuntimeCheckpoint {
             int completedFocusBlocks,
             int completedShortBreaks,
             int completedLongBreaks) {
+        save(
+                sessionId,
+                phase,
+                focusRemainingSeconds,
+                shortBreakRemainingSeconds,
+                longBreakRemainingSeconds,
+                completedFocusBlocks,
+                completedShortBreaks,
+                completedLongBreaks,
+                0L);
+    }
+
+    public void save(
+            long sessionId,
+            StudyRules.PomodoroPhase phase,
+            int focusRemainingSeconds,
+            int shortBreakRemainingSeconds,
+            int longBreakRemainingSeconds,
+            int completedFocusBlocks,
+            int completedShortBreaks,
+            int completedLongBreaks,
+            long linkedAssignmentId) {
         int activeRemaining = phase == StudyRules.PomodoroPhase.SHORT_BREAK
                 ? shortBreakRemainingSeconds
                 : (phase == StudyRules.PomodoroPhase.LONG_BREAK
@@ -78,6 +104,7 @@ public final class StudyRuntimeCheckpoint {
                 .putInt(KEY_COMPLETED_BLOCKS, Math.max(0, completedFocusBlocks))
                 .putInt(KEY_COMPLETED_SHORT_BREAKS, Math.max(0, completedShortBreaks))
                 .putInt(KEY_COMPLETED_LONG_BREAKS, Math.max(0, completedLongBreaks))
+                .putLong(KEY_LINKED_ASSIGNMENT_ID, Math.max(0L, linkedAssignmentId))
                 .putLong(KEY_SAVED_AT, System.currentTimeMillis())
                 .apply();
     }
@@ -115,8 +142,9 @@ public final class StudyRuntimeCheckpoint {
         int blocks = Math.max(0, prefs.getInt(KEY_COMPLETED_BLOCKS, 0));
         int shortBreaks = Math.max(0, prefs.getInt(KEY_COMPLETED_SHORT_BREAKS, 0));
         int longBreaks = Math.max(0, prefs.getInt(KEY_COMPLETED_LONG_BREAKS, 0));
+        long linkedId = Math.max(0L, prefs.getLong(KEY_LINKED_ASSIGNMENT_ID, 0L));
         return new Snapshot(
-                sessionId, phase, focusRem, shortRem, longRem, blocks, shortBreaks, longBreaks);
+                sessionId, phase, focusRem, shortRem, longRem, blocks, shortBreaks, longBreaks, linkedId);
     }
 
     public void clear() {
