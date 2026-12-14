@@ -72,6 +72,31 @@ public final class StudyStatisticsRules {
         return Collections.unmodifiableList(points);
     }
 
+    public static String formatShortDurationForBar(long focusSeconds) {
+        if (focusSeconds <= 0L) {
+            return "";
+        }
+        if (focusSeconds < 60L) {
+            return "<1p";
+        }
+        if (focusSeconds < 3600L) {
+            return (focusSeconds / 60L) + "p";
+        }
+        long hours = focusSeconds / 3600L;
+        long mins = (focusSeconds % 3600L) / 60L;
+        return mins == 0L ? (hours + "g") : (hours + "g" + mins);
+    }
+
+    public static long computeGoalReferenceScale(long maxDaySeconds, long dailyGoalSeconds) {
+        if (maxDaySeconds <= 0L) {
+            return 0L;
+        }
+        if (dailyGoalSeconds > 0L && dailyGoalSeconds <= maxDaySeconds * 2L) {
+            return Math.max(maxDaySeconds, dailyGoalSeconds);
+        }
+        return maxDaySeconds;
+    }
+
     private static String shortDayLabel(DayOfWeek dayOfWeek) {
         switch (dayOfWeek) {
             case MONDAY:

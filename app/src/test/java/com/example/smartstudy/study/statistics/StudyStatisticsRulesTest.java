@@ -65,4 +65,21 @@ public class StudyStatisticsRulesTest {
         assertEquals("CN", series.get(6).shortLabel);
         assertEquals(3000L, series.get(6).focusSeconds);
     }
+
+    @Test
+    public void formatShortDurationForBar_formatsSecondsMinutesAndHours() {
+        assertEquals("", StudyStatisticsRules.formatShortDurationForBar(0L));
+        assertEquals("<1p", StudyStatisticsRules.formatShortDurationForBar(30L));
+        assertEquals("25p", StudyStatisticsRules.formatShortDurationForBar(1500L));
+        assertEquals("1g", StudyStatisticsRules.formatShortDurationForBar(3600L));
+        assertEquals("1g30", StudyStatisticsRules.formatShortDurationForBar(5400L));
+    }
+
+    @Test
+    public void computeGoalReferenceScale_keepsChartReadableAgainstDailyGoal() {
+        assertEquals(0L, StudyStatisticsRules.computeGoalReferenceScale(0L, 7200L));
+        assertEquals(900L, StudyStatisticsRules.computeGoalReferenceScale(900L, 7200L));
+        assertEquals(7200L, StudyStatisticsRules.computeGoalReferenceScale(5400L, 7200L));
+        assertEquals(9000L, StudyStatisticsRules.computeGoalReferenceScale(9000L, 7200L));
+    }
 }

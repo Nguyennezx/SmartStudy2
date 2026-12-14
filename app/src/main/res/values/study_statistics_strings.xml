@@ -11,6 +11,7 @@
     <string name="study_stat_assignments_title">Thống kê bài tập</string>
     <string name="study_stat_assignments_percent">%1$d%%</string>
     <string name="study_stat_assignments_fraction">%1$d/%2$d bài tập đã hoàn thành</string>
+    <string name="study_stat_assignments_chart_heading">Biểu đồ trạng thái bài tập</string>
     <string name="study_stat_assignments_empty">Chưa có bài tập nào. Thêm bài tập ở tab Học tập để bắt đầu theo dõi.</string>
     <string name="study_stat_assignments_todo">Chưa làm</string>
     <string name="study_stat_assignments_in_progress">Đang làm</string>
@@ -19,17 +20,19 @@
     <string name="study_stat_assignments_upcoming">Sắp đến hạn (7 ngày tới): %1$d bài</string>
     <string name="study_stat_assignments_priority_summary">Chưa xong theo ưu tiên: Cao %1$d · Trung bình %2$d · Thấp %3$d</string>
     <string name="study_stat_assignments_by_subject">Tiến độ bài tập theo môn</string>
-    <string name="study_stat_assignments_subject_meta">%1$d/%2$d xong</string>
-    <string name="study_stat_assignments_subject_meta_overdue">%1$d/%2$d xong · %3$d quá hạn</string>
+    <string name="study_stat_assignments_subject_meta">%1$d/%2$d xong (%3$d%%)</string>
+    <string name="study_stat_assignments_subject_meta_overdue">%1$d/%2$d xong (%3$d%%) · %4$d quá hạn</string>
 
     <!-- Thống kê thời gian học -->
     <string name="study_stat_overview_title">Tổng quan thời gian học</string>
+    <string name="study_stat_percent">%1$d%%</string>
     <string name="study_stat_goal_today">Mục tiêu hôm nay: %1$s / %2$s</string>
     <string name="study_stat_goal_week">Mục tiêu 7 ngày: %1$s / %2$s</string>
     <string name="study_stat_goal_all">Mục tiêu mỗi ngày: %1$d phút · Hôm nay đã học %2$s</string>
     <string name="study_stat_sessions_summary">%1$d phiên · %2$d hoàn thành · %3$d hủy · %4$d gián đoạn</string>
 
     <string name="study_stat_daily_title">Thời gian học 7 ngày gần nhất</string>
+    <string name="study_stat_daily_goal_line">Mục tiêu %1$dp</string>
     <string name="study_stat_daily_empty">Chưa có dữ liệu học tập trong 7 ngày gần nhất.</string>
 
     <string name="study_stat_subjects_title">Thời gian học theo môn</string>
