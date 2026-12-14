@@ -254,11 +254,13 @@ public final class SmartStudyBleClient {
                 || manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER));
     }
 
+    // Kiểm tra thiết bị quét được có đúng tên "SmartStudy-BLE" hoặc phát đúng Nordic UART Service UUID hay không.
     static boolean matchesSmartStudyDevice(String rawName, List<UUID> serviceUuids) {
         if (rawName != null && DEVICE_NAME.equalsIgnoreCase(rawName.trim())) return true;
         return serviceUuids != null && serviceUuids.contains(SERVICE);
     }
 
+    // Bắt đầu quét BLE (lọc riêng thiết bị SmartStudy-BLE trong tối đa 12 giây).
     public void startScan() {
         if (closed) return;
         if (!supported()) { fail(R.string.ble_unsupported); return; }
@@ -327,6 +329,7 @@ public final class SmartStudyBleClient {
         catch (IllegalStateException ignored) { fail(R.string.ble_scan_failed); }
     }
 
+    // Kết nối BluetoothGatt tới địa chỉ MAC đã chọn từ danh sách quét được.
     public void connect(String address) {
         if (closed) return;
         BluetoothDevice device = found.get(address);
@@ -352,6 +355,7 @@ public final class SmartStudyBleClient {
         catch (IllegalArgumentException ignored) { fail(R.string.ble_connect_failed); }
     }
 
+    // Tạo BluetoothGattCallback xử lý toàn bộ vòng đời GATT (kết nối, tìm Service, bật Notify, nhận byte, gửi lệnh).
     private BluetoothGattCallback callback(int attempt) {
         return new BluetoothGattCallback() {
             private void dispatch(BluetoothGatt source, Runnable action) {
@@ -462,6 +466,7 @@ public final class SmartStudyBleClient {
         };
     }
 
+    // Xử lý mảng byte nhận được: ghép dòng, phân tích sự kiện/CSV, đánh giá 4s, cộng giờ phiên, báo rung và lưu checkpoint.
     private void acceptBytes(byte[] value) {
         if (phase != Phase.READY && phase != Phase.SUBSCRIBING) return;
         List<String> lines = decoder.append(value);
@@ -583,7 +588,7 @@ public final class SmartStudyBleClient {
         }
     }
 
-    /** Sends 'c\n' to calibrate 0° baseline at current upright posture. */
+    // Gửi lệnh "c\n" sang thiết bị để lấy mốc chuẩn 0° tại tư thế đang ngồi thẳng.
     public void calibrate() {
         if (closed || phase != Phase.READY || rx == null || gatt == null
                 || calibration == Calibration.SENDING
@@ -594,7 +599,7 @@ public final class SmartStudyBleClient {
         publish();
     }
 
-    /** Sends 'r' to reset/clear baseline calibration and silence buzzer alert immediately. */
+    // Gửi lệnh "r" để xóa mốc chuẩn và tắt cảnh báo ngay lập tức.
     public void resetCalibrationAndAlert() {
         if (closed || phase != Phase.READY || rx == null || gatt == null) return;
         handler.removeCallbacks(calibrationTimeout);
@@ -609,7 +614,7 @@ public final class SmartStudyBleClient {
         publish();
     }
 
-    /** Flushes any tracked data from the active BLE session to SQLite immediately. */
+    // Ép lưu ngay tiến độ phiên đang theo dõi xuống SQLite (nếu đã đo >= 3 giây).
     public void flushSessionCheckpoint() {
         if (closed) return;
         if (session.trackedMs >= MIN_PERSIST_TRACKED_MS) {
@@ -617,6 +622,7 @@ public final class SmartStudyBleClient {
         }
     }
 
+    // Ghi/cập nhật dòng phiên đo hiện tại vào bảng SQLite posture_sessions và kích hoạt đồng bộ Cloud ngầm.
     private void persistCurrentSession(long nowMonotonicMs, long nowWallMs) {
         SessionTimeTracker.Snapshot current = session;
         long trackedSec = current.trackedMs / 1000L;
@@ -643,7 +649,7 @@ public final class SmartStudyBleClient {
         cloudSync.uploadQuietlyIfSignedIn(false);
     }
 
-    /** Resets live session counters (tracked/good/bad time & alert count) without disconnecting. */
+    // Đặt lại đồng hồ thống kê phiên hiện tại về 0 (lưu lại phiên cũ trước khi reset) mà không ngắt BLE.
     public void resetSessionStats() {
         if (closed) return;
         flushSessionCheckpoint();
@@ -653,7 +659,7 @@ public final class SmartStudyBleClient {
         publish();
     }
 
-    /** Toggles phone vibration & high-priority alerts for 4s bad posture and 45-min reminders. */
+    // Bật/tắt chế độ rung và thông báo cảnh báo trên điện thoại rồi lưu vào SharedPreferences.
     public void setPhoneAlertEnabled(boolean enabled) {
         if (closed || phoneAlertEnabled == enabled) return;
         phoneAlertEnabled = enabled;
@@ -662,12 +668,14 @@ public final class SmartStudyBleClient {
         publish();
     }
 
+    // Ẩn banner nhắc đứng dậy vươn vai khi người dùng bấm vào thông báo.
     public void dismissReminder() {
         if (!reminderActive) return;
         reminderActive = false;
         publish();
     }
 
+    // Đưa lệnh ghi BLE vào hàng đợi để đảm bảo chỉ gửi từng lệnh một, tránh xung đột GATT.
     private void enqueueWrite(PendingWrite write) {
         if (!BlePermissions.granted(context)) { fail(R.string.ble_permission_required); return; }
         if (writeQueue.size() >= 4) writeQueue.poll();
@@ -675,6 +683,7 @@ public final class SmartStudyBleClient {
         if (inFlightWrite == null) drainWriteQueue();
     }
 
+    // Lấy lệnh tiếp theo trong hàng đợi và thực hiện writeCharacteristic xuống RX UUID.
     private void drainWriteQueue() {
         if (closed || phase != Phase.READY || rx == null || gatt == null || inFlightWrite != null) return;
         PendingWrite next = writeQueue.poll();
@@ -709,6 +718,7 @@ public final class SmartStudyBleClient {
         publish();
     }
 
+    // Ngắt kết nối BLE hiện tại, giải phóng tài nguyên GATT và cập nhật trạng thái DISCONNECTED.
     public void disconnect(int message) {
         releaseConnection();
         nearby.clear();
@@ -739,6 +749,7 @@ public final class SmartStudyBleClient {
         handler.postDelayed(operationTimeout, GATT_TIMEOUT_MS);
     }
 
+    // Đóng kết nối GATT, hủy các hẹn giờ, lưu checkpoint cuối và xóa sạch trạng thái phiên cũ.
     private void releaseConnection() {
         generation++;
         stopScan();
@@ -773,6 +784,7 @@ public final class SmartStudyBleClient {
         calibration = Calibration.NONE;
     }
 
+    // Gom tốc độ cập nhật giao diện tối đa mỗi 100ms để UI mượt và tiết kiệm pin.
     private void publishThrottled() {
         if (!publishPending) {
             publishPending = true;
@@ -780,6 +792,7 @@ public final class SmartStudyBleClient {
         }
     }
 
+    // Tạo bản chụp State mới phát ra LiveData cho DeviceFragment và đồng bộ trạng thái lên BleForegroundService.
     private void publish() {
         if (!closed) {
             List<NearbyDevice> devices = new ArrayList<>(nearby.values());

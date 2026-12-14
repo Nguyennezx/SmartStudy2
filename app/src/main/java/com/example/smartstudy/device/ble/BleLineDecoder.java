@@ -14,6 +14,7 @@ public final class BleLineDecoder {
     private final ByteArrayOutputStream pending = new ByteArrayOutputStream();
     private boolean discarding;
 
+    // Nối từng mảnh byte nhận từ BLE vào bộ đệm; khi gặp ký tự xuống dòng \n mới giải mã UTF-8 thành chuỗi hoàn chỉnh.
     public List<String> append(byte[] chunk) {
         List<String> lines = new ArrayList<>();
         for (byte value : chunk) {
@@ -43,6 +44,7 @@ public final class BleLineDecoder {
         return lines;
     }
 
+    // Xóa sạch bộ đệm byte dang dở khi ngắt kết nối hoặc sang dòng mới.
     public void reset() {
         pending.reset();
         discarding = false;

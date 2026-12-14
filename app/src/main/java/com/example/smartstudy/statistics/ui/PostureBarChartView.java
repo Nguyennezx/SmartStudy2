@@ -47,6 +47,7 @@ public class PostureBarChartView extends View {
         labelPaint.setColor(0xFF5A6582);
     }
 
+    // Truyền danh sách cột dữ liệu mới và yêu cầu Canvas vẽ lại biểu đồ cột.
     public void setBuckets(List<PostureStatsCalculator.BarBucket> nextBuckets) {
         this.buckets = nextBuckets == null ? Collections.emptyList() : nextBuckets;
         invalidate();
@@ -60,6 +61,7 @@ public class PostureBarChartView extends View {
         setMeasuredDimension(width, height);
     }
 
+    // Vẽ khung cột nền, cột phần trăm bo tròn đổi màu theo mức ổn định và nhãn trục ngang trên Canvas.
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);

@@ -91,6 +91,7 @@ public final class PostureStatsCalculator {
 
     private PostureStatsCalculator() { }
 
+    // Tính khoảng ngày [start..end] tương ứng với kỳ lọc (Hôm nay, Tuần này, Tuần trước, 30 ngày qua).
     public static DateRange rangeFor(Period period, LocalDate today) {
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         switch (period) {
@@ -107,6 +108,7 @@ public final class PostureStatsCalculator {
         }
     }
 
+    // Cộng dồn thời gian tốt/xấu, số lần nhắc và tạo dữ liệu cột biểu đồ từ danh sách phiên trong kỳ lọc.
     public static Summary summarize(
             Period period,
             LocalDate today,
@@ -147,6 +149,7 @@ public final class PostureStatsCalculator {
         return new Summary(period, tracked, good, bad, forward, left, right, alerts, bars, inRange);
     }
 
+    // Gom các phiên đo vào từng cột biểu đồ (T2..CN cho tuần, Sáng..Tối cho hôm nay, Tuần 1..4 cho 30 ngày).
     private static List<BarBucket> buildBars(
             Period period,
             LocalDate today,
@@ -203,7 +206,7 @@ public final class PostureStatsCalculator {
         return bars;
     }
 
-    /** Formats seconds in natural Vietnamese: e.g. "8 giờ 20 phút", "45 phút", "30 giây", "0 phút". */
+    // Đổi số giây thành chuỗi thời lượng tiếng Việt tự nhiên (VD: "8 giờ 20 phút", "45 phút", "30 giây").
     public static String formatHumanDuration(long totalSeconds) {
         if (totalSeconds <= 0L) return "0 phút";
         if (totalSeconds < 60L) return totalSeconds + " giây";

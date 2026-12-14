@@ -27,12 +27,14 @@ public final class PostureSessionAdapter extends RecyclerView.Adapter<PostureSes
     private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", Locale.getDefault());
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM", Locale.getDefault());
 
+    // Cập nhật danh sách phiên đo mới cho RecyclerView và thông báo vẽ lại.
     public void submitList(List<PostureSessionRecord> next) {
         items.clear();
         if (next != null) items.addAll(next);
         notifyDataSetChanged();
     }
 
+    // Khởi tạo ViewHolder từ layout item_posture_session.xml cho mỗi dòng lịch sử.
     @NonNull
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -41,6 +43,7 @@ public final class PostureSessionAdapter extends RecyclerView.Adapter<PostureSes
         return new Holder(view);
     }
 
+    // Gán dữ liệu 1 phiên đo (ngày Hôm nay/Hôm qua/dd/MM, khung giờ, thời lượng, số lần nhắc và huy hiệu %) lên dòng.
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         PostureSessionRecord item = items.get(position);

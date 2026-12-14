@@ -52,7 +52,7 @@ public final class PostureEvaluator {
 
     private long badSinceMs = -1L;
 
-    /** Pure stateless classification synchronized with firmware thresholds. */
+    // Phân loại tư thế từ 1 mẫu đo: kiểm tra miễn trừ (cúi thẳng lưng, ngả sau) trước, sau đó kiểm tra các ngưỡng tư thế xấu.
     public static Category classify(PostureSample sample) {
         if (sample == null) return Category.NO_DATA;
         if (sample.moving) return Category.MOVING;
@@ -95,12 +95,14 @@ public final class PostureEvaluator {
         return Category.UPRIGHT;
     }
 
+    // Kiểm tra nhóm tư thế có thuộc loại cần cảnh báo (cúi gù, nghiêng trái, nghiêng phải) hay không.
     public static boolean isBadCategory(Category category) {
         return category == Category.FORWARD_SLOUCH
                 || category == Category.LEAN_LEFT
                 || category == Category.LEAN_RIGHT;
     }
 
+    // Đánh giá tư thế kèm bộ đếm thời gian liên tục: chỉ bật cảnh báo (alertActive) khi ngồi sai >= 4 giây.
     public Result evaluate(PostureSample sample, boolean sensorError, long nowMs) {
         if (sensorError) {
             reset();
@@ -122,6 +124,7 @@ public final class PostureEvaluator {
         return new Result(category, true, elapsed >= ALERT_DELAY_MS, elapsed);
     }
 
+    // Xóa mốc thời gian bắt đầu ngồi sai (khi người dùng ngồi thẳng lại hoặc tạm dừng).
     public void reset() {
         badSinceMs = -1L;
     }

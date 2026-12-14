@@ -47,22 +47,25 @@ public final class SessionTimeTracker {
             return new Snapshot(0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0, 0L, 0L, false);
         }
 
-        /** Returns 0..100 when trackedMs > 0, or -1 if no tracked posture time yet. */
+        // Tính phần trăm thời gian ngồi đúng (0..100), trả về -1 nếu chưa có dữ liệu đo.
         public int goodPercent() {
             if (trackedMs <= 0L) return -1;
             return Math.max(0, Math.min(100, Math.round(100f * goodMs / (float) trackedMs)));
         }
 
+        // Tính thời gian còn lại (ms) tới mốc nhắc đứng dậy vươn vai 45 phút.
         public long remainingToReminderMs() {
             return Math.max(0L, REMINDER_INTERVAL_MS - sedentaryMs);
         }
 
+        // Tính phần trăm tiến độ (0..100) của thanh đếm ngược 45 phút ngồi liên tục.
         public int reminderProgressPercent() {
             if (sedentaryMs <= 0L) return 0;
             return Math.max(0, Math.min(100,
                     Math.round(100f * sedentaryMs / (float) REMINDER_INTERVAL_MS)));
         }
 
+        // Định dạng mili-giây thành chuỗi đồng hồ "MM:SS" hoặc "H:MM:SS".
         public static String formatDuration(long ms) {
             long totalSeconds = Math.max(0L, ms / 1000L);
             long hours = totalSeconds / 3600L;
@@ -95,6 +98,7 @@ public final class SessionTimeTracker {
         return onSample(evaluation, nowMonotonicMs, System.currentTimeMillis());
     }
 
+    // Cập nhật bộ đếm thời gian phiên (đúng/sai, cúi/nghiêng, ngồi lâu 45p, số lần cảnh báo) theo từng gói đo.
     public Snapshot onSample(PostureEvaluator.Result evaluation, long nowMonotonicMs, long nowWallMs) {
         if (evaluation == null || !evaluation.assessing()) {
             boolean moving = evaluation != null && evaluation.category == PostureEvaluator.Category.MOVING;
@@ -147,6 +151,7 @@ public final class SessionTimeTracker {
         return snapshot();
     }
 
+    // Tạm dừng cộng dồn thời gian khi mất tín hiệu hoặc lỗi cảm biến.
     public Snapshot onPauseOrError() {
         lastSampleMonotonicMs = -1L;
         movingSinceMonotonicMs = -1L;
@@ -155,24 +160,27 @@ public final class SessionTimeTracker {
         return snapshot();
     }
 
+    // Ghi nhận mốc giờ vừa hiệu chuẩn 0° thành công.
     public Snapshot onCalibrated(long wallTimeMs) {
         calibratedAtWallMs = wallTimeMs;
         return snapshot();
     }
 
+    // Xóa mốc giờ hiệu chuẩn khi người dùng gửi lệnh Reset (r).
     public Snapshot onCalibrationCleared() {
         calibratedAtWallMs = 0L;
         lastAlertActive = false;
         return snapshot();
     }
 
+    // Ghi nhận thời điểm vừa nhắc đứng dậy và đặt lại bộ đếm 45 phút về 0.
     public Snapshot onReminder(long wallTimeMs) {
         lastReminderAtWallMs = wallTimeMs;
         sedentaryMs = 0L;
         return snapshot();
     }
 
-    /** Resets session counters while preserving the last calibration timestamp. */
+    // Đặt lại các chỉ số phiên đo về 0 nhưng vẫn giữ nguyên mốc giờ hiệu chuẩn.
     public Snapshot resetSession() {
         startedAtWallMs = 0L;
         trackedMs = 0L;

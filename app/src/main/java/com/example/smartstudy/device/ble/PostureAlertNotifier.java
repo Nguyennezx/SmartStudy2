@@ -35,6 +35,7 @@ public final class PostureAlertNotifier {
         this.context = context.getApplicationContext();
     }
 
+    // Rung 2 nhịp và bắn thông báo mức ưu tiên cao khi người dùng ngồi sai tư thế liên tục quá 4 giây.
     public void notifyBadPosture(PostureEvaluator.Category category) {
         vibrate(BAD_POSTURE_PATTERN);
         if (!canPostNotification()) return;
@@ -53,6 +54,7 @@ public final class PostureAlertNotifier {
                 context.getString(detailRes));
     }
 
+    // Rung và bắn thông báo nhắc đứng dậy vươn vai sau 45 phút ít vận động.
     public void notifyStretchReminder() {
         vibrate(REMINDER_PATTERN);
         if (!canPostNotification()) return;
@@ -63,6 +65,7 @@ public final class PostureAlertNotifier {
                 context.getString(R.string.ble_notif_reminder));
     }
 
+    // Gỡ bỏ thông báo cảnh báo sai tư thế ngay khi người dùng ngồi thẳng lại.
     public void cancelPostureAlert() {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) {
@@ -70,6 +73,7 @@ public final class PostureAlertNotifier {
         }
     }
 
+    // Xóa toàn bộ thông báo cảnh báo và nhắc nhở khi ngắt kết nối BLE.
     public void cancelAll() {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager != null) {
@@ -84,6 +88,7 @@ public final class PostureAlertNotifier {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    // Tạo NotificationChannel mức IMPORTANCE_HIGH để cảnh báo bật nổi trên màn hình.
     private void ensureChannel() {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
@@ -116,6 +121,7 @@ public final class PostureAlertNotifier {
         } catch (SecurityException ignored) { }
     }
 
+    // Rung điện thoại theo mẫu nhịp thời gian (tương thích cả Android 12+ và bản cũ).
     private void vibrate(long[] pattern) {
         try {
             Vibrator vibrator;

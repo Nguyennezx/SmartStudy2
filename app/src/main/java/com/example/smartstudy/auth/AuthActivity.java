@@ -69,6 +69,7 @@ public class AuthActivity extends AppCompatActivity {
     private MaterialButton verifyResendBtn;
     private MaterialButton verifyChangeEmailBtn;
 
+    // Khởi tạo màn hình Đăng nhập/Đăng ký; tự chuyển thẳng vào MainActivity nếu đã Ghi nhớ đăng nhập.
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -147,6 +148,7 @@ public class AuthActivity extends AppCompatActivity {
         renderMode();
     }
 
+    // Lưu trạng thái chế độ đăng ký và tài khoản đang chờ xác minh email khi xoay màn hình.
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -163,12 +165,14 @@ public class AuthActivity extends AppCompatActivity {
         }
     }
 
+    // Hủy bộ đếm ngược gửi lại email khi đóng màn hình để tránh rò rỉ bộ nhớ.
     @Override
     protected void onDestroy() {
         cancelResendTimer();
         super.onDestroy();
     }
 
+    // Chuyển đổi qua lại giữa chế độ Đăng nhập và Đăng ký.
     private void setMode(boolean register) {
         if (loading || registerMode == register) return;
         registerMode = register;
@@ -176,6 +180,7 @@ public class AuthActivity extends AppCompatActivity {
         renderMode();
     }
 
+    // Cập nhật giao diện giữa 3 trạng thái: Form Đăng nhập, Form Đăng ký, hoặc Bảng chờ xác minh email.
     private void renderMode() {
         if (pendingUser != null) {
             formPanel.setVisibility(View.GONE);
@@ -203,6 +208,7 @@ public class AuthActivity extends AppCompatActivity {
                 registerMode ? R.string.auth_action_register : R.string.auth_action_login));
     }
 
+    // Xử lý bấm nút Đăng nhập / Tạo tài khoản: kiểm tra form, gọi Firebase Auth và kiểm tra xác minh email.
     private void submit() {
         if (loading) return;
         hideError();
@@ -288,6 +294,7 @@ public class AuthActivity extends AppCompatActivity {
         }
     }
 
+    // Chuyển sang giao diện chờ xác minh email (hiển thị địa chỉ email vừa nhập để người dùng kiểm tra).
     private void enterVerificationMode(AuthSession.User user, boolean fromRegister,
                                        String statusMessage, boolean isError, boolean startCooldown) {
         pendingUser = user;
@@ -307,6 +314,7 @@ public class AuthActivity extends AppCompatActivity {
         renderMode();
     }
 
+    // Thoát màn hình chờ xác minh để người dùng quay lại sửa email nếu nhập nhầm.
     private void exitVerificationMode() {
         if (verifyBusy) return;
         cancelResendTimer();
@@ -319,6 +327,7 @@ public class AuthActivity extends AppCompatActivity {
         }
     }
 
+    // Kiểm tra lại với Firebase xem email đã xác minh chưa; nếu rồi thì làm mới token và cho vào app.
     private void verifyAndContinue() {
         if (pendingUser == null || verifyBusy) return;
         setVerifyBusy(true);
@@ -358,6 +367,7 @@ public class AuthActivity extends AppCompatActivity {
         });
     }
 
+    // Gửi lại liên kết xác minh tới hộp thư Gmail và kích hoạt đếm ngược 30 giây.
     private void resendVerificationEmail() {
         if (pendingUser == null || verifyBusy || resendCooldownSec > 0) return;
         setVerifyBusy(true);
@@ -380,6 +390,7 @@ public class AuthActivity extends AppCompatActivity {
         });
     }
 
+    // Lưu phiên đăng nhập sau khi đã xác minh email, đồng bộ dữ liệu Cloud rồi chuyển vào MainActivity.
     private void completeVerifiedLogin(AuthSession.User user, boolean fromRegister) {
         AuthSession.saveLogin(this, user);
         cloudSync.syncOnLogin(user, (synced, syncMsg) -> {
@@ -395,6 +406,7 @@ public class AuthActivity extends AppCompatActivity {
         });
     }
 
+    // Bắt đầu đếm ngược 30 giây cho nút "Gửi lại email xác minh" tránh bị Firebase chặn spam.
     private void startResendCooldown() {
         cancelResendTimer();
         resendCooldownSec = (int) (RESEND_COOLDOWN_MS / 1000L);
@@ -415,6 +427,7 @@ public class AuthActivity extends AppCompatActivity {
         }.start();
     }
 
+    // Dừng và xóa bộ đếm ngược gửi lại email.
     private void cancelResendTimer() {
         if (resendTimer != null) {
             resendTimer.cancel();
@@ -426,6 +439,7 @@ public class AuthActivity extends AppCompatActivity {
         }
     }
 
+    // Cập nhật chữ và trạng thái bật/tắt của nút Gửi lại theo số giây đếm ngược còn lại.
     private void updateResendButtonState() {
         boolean canResend = !verifyBusy && resendCooldownSec <= 0;
         verifyResendBtn.setEnabled(canResend);
@@ -435,6 +449,7 @@ public class AuthActivity extends AppCompatActivity {
                 : getString(R.string.auth_verify_resend_btn));
     }
 
+    // Bật/tắt vòng xoay loading trên nút xác minh.
     private void setVerifyBusy(boolean busy) {
         verifyBusy = busy;
         verifyCheckBtn.setEnabled(!busy);
@@ -444,6 +459,7 @@ public class AuthActivity extends AppCompatActivity {
         updateResendButtonState();
     }
 
+    // Hiển thị thông báo trạng thái (đỏ khi lỗi, xanh khi thành công) trong khung xác minh email.
     private void showVerifyStatus(String message, boolean isError) {
         verifyStatusView.setText(message);
         verifyStatusView.setBackgroundColor(Color.parseColor(isError ? "#FFF1F1" : "#ECFDF3"));
@@ -451,6 +467,7 @@ public class AuthActivity extends AppCompatActivity {
         verifyStatusView.setVisibility(View.VISIBLE);
     }
 
+    // Ẩn bàn phím ảo trên màn hình.
     private void hideKeyboard() {
         if (rootView != null) {
             new WindowInsetsControllerCompat(getWindow(), rootView)
@@ -458,6 +475,7 @@ public class AuthActivity extends AppCompatActivity {
         }
     }
 
+    // Đóng màn hình nếu mở từ MainActivity (chế độ Khách), ngược lại mở mới MainActivity.
     private void proceedToApp() {
         if (fromMain) {
             finish();
@@ -466,17 +484,20 @@ public class AuthActivity extends AppCompatActivity {
         }
     }
 
+    // Mở MainActivity và kết thúc AuthActivity để bấm Back không quay lại màn hình đăng nhập.
     private void openMainAndFinish() {
         startActivity(new Intent(this, MainActivity.class));
         finish();
     }
 
+    // Mở màn hình Quên mật khẩu và truyền sẵn email người dùng đang nhập dở.
     private void openForgotPassword() {
         if (loading) return;
         startActivity(new Intent(this, ForgotPasswordActivity.class)
                 .putExtra(ForgotPasswordActivity.EXTRA_EMAIL, textOf(emailInput).trim()));
     }
 
+    // Bật/tắt vòng xoay loading khi đang gọi API Đăng nhập / Đăng ký.
     private void setLoading(boolean busy) {
         loading = busy;
         submitBtn.setEnabled(!busy);
@@ -486,19 +507,23 @@ public class AuthActivity extends AppCompatActivity {
                 registerMode ? R.string.auth_action_register : R.string.auth_action_login));
     }
 
+    // Hiển thị thanh báo lỗi màu đỏ trên form.
     private void showError(String message) {
         errorBanner.setText(message);
         errorBanner.setVisibility(View.VISIBLE);
     }
 
+    // Ẩn thanh báo lỗi.
     private void hideError() {
         errorBanner.setVisibility(View.GONE);
     }
 
+    // Đọc chuỗi an toàn từ ô nhập liệu (tránh NullPointerException).
     private static String textOf(TextInputEditText editText) {
         return editText.getText() == null ? "" : editText.getText().toString();
     }
 
+    // Ánh xạ mã lỗi kiểm tra form (AuthValidator.Error) sang chuỗi tiếng Việt trong strings.xml.
     private static int validationErrorRes(AuthValidator.Error error) {
         switch (error) {
             case EMPTY_NAME: return R.string.auth_error_empty_name;

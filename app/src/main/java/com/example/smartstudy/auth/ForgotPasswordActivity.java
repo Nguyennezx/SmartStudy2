@@ -24,6 +24,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
     public static final String EXTRA_EMAIL = "reset.initial_email";
     public static final String EXTRA_FROM_PROFILE = "reset.from_profile";
 
+    // Khởi tạo màn hình Quên/Đổi mật khẩu, gắn ViewModel và lắng nghe LiveData để tự cập nhật giao diện.
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

@@ -8,6 +8,7 @@ public final class BleSession {
 
     private BleSession() { }
 
+    // Lấy thực thể SmartStudyBleClient duy nhất của toàn app (tạo mới nếu chưa có).
     public static synchronized SmartStudyBleClient get(Context context) {
         if (instance == null) {
             instance = new SmartStudyBleClient(context.getApplicationContext());
@@ -15,7 +16,7 @@ public final class BleSession {
         return instance;
     }
 
-    /** Returns the active BLE client if already initialized, without starting one. */
+    // Lấy SmartStudyBleClient nếu đã khởi tạo từ trước, không tự tạo mới để tránh đụng Bluetooth thừa.
     public static synchronized SmartStudyBleClient peek() {
         return instance;
     }

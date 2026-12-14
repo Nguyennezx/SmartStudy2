@@ -26,10 +26,12 @@ public class MainPagerAdapter extends FragmentStatePagerAdapter {
     public static final int TAB_STATISTICS = 4;
     public static final int TAB_COUNT = 5;
 
+    // Khởi tạo adapter với chế độ chỉ giữ trạng thái RESUMED cho tab đang hiển thị.
     public MainPagerAdapter(@NonNull FragmentManager fm) {
         super(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT);
     }
 
+    // Trả về Fragment tương ứng với vị trí trang (0..4) khi người dùng vuốt hoặc chọn tab.
     @NonNull
     @Override
     public Fragment getItem(int position) {
@@ -48,11 +50,13 @@ public class MainPagerAdapter extends FragmentStatePagerAdapter {
         }
     }
 
+    // Tổng số tab chính của ViewPager (5 tab).
     @Override
     public int getCount() {
         return TAB_COUNT;
     }
 
+    // Đổi từ ID nút trên BottomNavigationView sang chỉ số trang (0..4) của ViewPager.
     public static int positionForMenuId(int menuId) {
         if (menuId == R.id.nav_home) return TAB_HOME;
         if (menuId == R.id.nav_schedule) return TAB_SCHEDULE;
@@ -62,6 +66,7 @@ public class MainPagerAdapter extends FragmentStatePagerAdapter {
         return -1;
     }
 
+    // Đổi ngược từ chỉ số trang ViewPager (0..4) sang ID nút trên BottomNavigationView.
     public static int menuIdForPosition(int position) {
         switch (position) {
             case TAB_SCHEDULE:

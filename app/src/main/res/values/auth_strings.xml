@@ -67,8 +67,14 @@
     <string name="profile_reset_password">Gửi email đổi mật khẩu</string>
     <string name="profile_logout">Đăng xuất</string>
     <string name="profile_logout_confirm_title">Đăng xuất tài khoản?</string>
-    <string name="profile_logout_confirm_message">Dữ liệu sẽ được đồng bộ lên đám mây trước khi đăng xuất để bạn không bị mất lịch học và thống kê tư thế.</string>
-    <string name="profile_logged_out">Đã đồng bộ và đăng xuất tài khoản.</string>
+    <string name="profile_logout_confirm_message">Bạn có chắc muốn đăng xuất khỏi tài khoản này không?</string>
+    <string name="profile_logout_sync_failed_title">Chưa có kết nối mạng</string>
+    <string name="profile_logout_sync_failed_message">Một số thay đổi mới nhất chưa kịp cập nhật. Bạn vẫn muốn đăng xuất chứ?</string>
+    <string name="profile_logout_retry_sync">Thử lại</string>
+    <string name="profile_logout_force">Vẫn đăng xuất</string>
+    <string name="profile_logged_out">Đã đăng xuất.</string>
+    <string name="profile_logged_out_unsynced">Đã đăng xuất khỏi tài khoản.</string>
+    <string name="profile_sync_error_prefix">Đồng bộ lỗi: %1$s</string>
     <string name="profile_sync_title">Sao lưu và đồng bộ</string>
     <string name="profile_sync_desc">Sao lưu Môn học, Lịch học, Lịch thi và Thống kê tư thế theo tài khoản này.</string>
     <string name="profile_sync_never">Chưa đồng bộ lần nào trên máy này</string>

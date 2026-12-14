@@ -48,6 +48,7 @@ public class EditProfileActivity extends AppCompatActivity {
                 }
             });
 
+    // Khởi tạo màn hình Chỉnh sửa thông tin cá nhân, chọn ảnh đại diện và các nút chọn nhanh mục tiêu.
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -93,6 +94,7 @@ public class EditProfileActivity extends AppCompatActivity {
         populateForm();
     }
 
+    // Đổ dữ liệu hiện tại của tài khoản (tên, trường, lớp, mục tiêu ngày, bio, avatar) lên các ô nhập.
     private void populateForm() {
         AuthSession.User user = AuthSession.getCurrentUser(this);
         if (user == null) {
@@ -108,6 +110,7 @@ public class EditProfileActivity extends AppCompatActivity {
         renderAvatar();
     }
 
+    // Hiển thị ảnh đại diện nếu đã chọn, ngược lại hiện chữ cái đầu của tên.
     private void renderAvatar() {
         AuthSession.User user = AuthSession.getCurrentUser(this);
         String name = user == null ? "S" : user.effectiveName();
@@ -128,6 +131,7 @@ public class EditProfileActivity extends AppCompatActivity {
         }
     }
 
+    // Kiểm tra dữ liệu, lưu hồ sơ cục bộ, cập nhật tên lên Firebase (nếu đổi tên) và đồng bộ Cloud.
     private void saveChanges() {
         AuthSession.User user = AuthSession.getCurrentUser(this);
         if (user == null) return;
@@ -184,12 +188,14 @@ public class EditProfileActivity extends AppCompatActivity {
         });
     }
 
+    // Bật/tắt vòng xoay loading khi đang gọi API đổi tên lên Firebase.
     private void setSaving(boolean busy) {
         saveBtn.setEnabled(!busy);
         saveBtn.setText(busy ? "" : getString(R.string.profile_save_name));
         loadingSpinner.setVisibility(busy ? View.VISIBLE : View.GONE);
     }
 
+    // Lấy chuỗi an toàn từ ô TextInputEditText.
     private static String textOf(TextInputEditText input) {
         return input.getText() == null ? "" : input.getText().toString();
     }

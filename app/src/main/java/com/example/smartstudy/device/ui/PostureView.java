@@ -41,6 +41,7 @@ public class PostureView extends View {
         }
     }
 
+    // Tính tọa độ vai, khuỷu tay và bàn tay bằng định lý cosin 2 đoạn xương cố định để cánh tay không bị kéo giãn.
     public static ArmPose computeArmPose(float displayedAngleDegrees) {
         double radians = Math.toRadians(displayedAngleDegrees);
         float cos = (float) Math.cos(radians);
@@ -120,7 +121,7 @@ public class PostureView extends View {
         setPose(angle, baseline, mapped, hasData);
     }
 
-    /** Full tone-aware pose update synchronized with firmware posture states. */
+    // Cập nhật góc nghiêng thân trên và màu trạng thái (tốt/cảnh báo/nguy hiểm/ngả sau) rồi kích hoạt vẽ mượt.
     public void setPose(float angle, float baseline, Tone nextTone, boolean hasData) {
         Tone resolvedTone = hasData && nextTone != null ? nextTone : Tone.NEUTRAL;
         if (this.angle == angle && this.baseline == baseline
@@ -147,6 +148,7 @@ public class PostureView extends View {
         lastFrameNanos = 0;
     }
 
+    // Vẽ khung cảnh bàn ghế cố định, thân người xoay quanh khớp hông, cánh tay 2 khớp và dây đai lưng trên Canvas.
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);

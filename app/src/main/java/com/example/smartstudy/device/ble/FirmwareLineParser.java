@@ -53,6 +53,7 @@ public final class FirmwareLineParser {
         this.sample = sample;
     }
 
+    // Phân tích 1 dòng chữ nhận từ BLE để bắt các thẻ sự kiện/trạng thái ([BLE OK], [CALIB], [REMINDER], lỗi cảm biến...) và dữ liệu mẫu.
     public static FirmwareLineParser parse(String line) {
         String text = line == null ? "" : line;
         String upper = text.toUpperCase(Locale.ROOT);
@@ -85,10 +86,12 @@ public final class FirmwareLineParser {
                 calibError, needsCalib, motionPaused, reminder, debugAccel, sample);
     }
 
+    // Kiểm tra dòng nhận được có chứa trạng thái MPU1 hoặc MPU2 hay không.
     public boolean hasMpuStatus() {
         return mpu1Status != null || mpu2Status != null;
     }
 
+    // Định dạng gọn chuỗi trạng thái "MPU1=... | MPU2=..." để hiển thị lên giao diện.
     public String formatMpuSummary() {
         if (!hasMpuStatus()) return "";
         if (mpu1Status != null && mpu2Status != null) {
@@ -97,7 +100,7 @@ public final class FirmwareLineParser {
         return mpu1Status != null ? "MPU1=" + mpu1Status : "MPU2=" + mpu2Status;
     }
 
-    /** True if the line matched any known firmware event, status, debug log, or sample frame. */
+    // Trả về true nếu dòng chữ khớp với bất kỳ thẻ sự kiện, trạng thái hay mẫu đo hợp lệ nào.
     public boolean recognized() {
         return sample != null || bleOk || hasMpuStatus() || sensorError
                 || calibrating || calibSuccess || calibError || needsCalib

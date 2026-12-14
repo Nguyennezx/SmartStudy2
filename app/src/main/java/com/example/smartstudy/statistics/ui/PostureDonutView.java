@@ -54,6 +54,7 @@ public class PostureDonutView extends View {
         captionLine2 = context.getString(R.string.stats_donut_line2);
     }
 
+    // Cập nhật phần trăm hiển thị (0..100 hoặc -1 khi chưa có dữ liệu) và yêu cầu Canvas vẽ lại vòng tròn.
     public void setPercent(int nextPercent) {
         int clamped = nextPercent < 0 ? -1 : Math.max(0, Math.min(100, nextPercent));
         if (this.percent == clamped) return;
@@ -71,6 +72,7 @@ public class PostureDonutView extends View {
         setMeasuredDimension(size, size);
     }
 
+    // Vẽ vòng nền, cung tròn tiến độ từ đỉnh 12 giờ và chữ phần trăm ở chính giữa bằng Canvas.
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);

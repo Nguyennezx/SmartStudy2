@@ -14,6 +14,12 @@ public class FirestoreCloudSyncTest {
         assertEquals(
                 "https://firestore.googleapis.com/v1/projects/smartstudy-8e206/databases/(default)/documents/users/uid_123/sync/backup",
                 url);
+        assertEquals(
+                "projects/smartstudy-8e206/databases/(default)/documents/users/uid_123/sync/backup",
+                FirestoreCloudSync.documentResourceName("smartstudy-8e206", "uid_123"));
+        assertEquals(
+                "https://firestore.googleapis.com/v1/projects/smartstudy-8e206/databases/(default)/documents:commit",
+                FirestoreCloudSync.commitUrl("smartstudy-8e206"));
     }
 
     @Test public void mapsFirestoreHttpAndNetworkErrorsToVietnamese() {

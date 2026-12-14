@@ -10,6 +10,7 @@ public final class FirebaseAuthErrorMapper {
 
     private FirebaseAuthErrorMapper() { }
 
+    // Tách mã lỗi chính (ví dụ WEAK_PASSWORD, EMAIL_EXISTS) từ chuỗi JSON lỗi trả về của Firebase.
     public static String extractCode(byte[] responseBody) {
         if (responseBody == null || responseBody.length == 0) return "";
         String raw = new String(responseBody, StandardCharsets.UTF_8);
@@ -21,6 +22,7 @@ public final class FirebaseAuthErrorMapper {
         return (colon >= 0 ? message.substring(0, colon) : message).trim();
     }
 
+    // Dịch mã lỗi Firebase Auth sang thông báo tiếng Việt thân thiện cho người dùng.
     public static String toVietnameseMessage(String errorCode, boolean networkUnavailable) {
         if (networkUnavailable) {
             return "Không có kết nối mạng. Kiểm tra Wi-Fi/4G rồi thử lại.";

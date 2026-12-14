@@ -42,6 +42,7 @@ public final class PostureSessionRecord {
         this.deviceName = deviceName;
     }
 
+    // Tính phần trăm tư thế ổn định của phiên đo (0..100), trả về -1 nếu chưa có thời gian theo dõi.
     public int stablePercent() {
         if (trackedSeconds <= 0L) return -1;
         return Math.max(0, Math.min(100, Math.round(100f * goodSeconds / (float) trackedSeconds)));

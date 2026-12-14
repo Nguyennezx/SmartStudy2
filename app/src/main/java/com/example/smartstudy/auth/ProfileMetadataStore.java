@@ -48,6 +48,7 @@ public final class ProfileMetadataStore {
             this.avatarPath = avatarPath == null ? "" : avatarPath;
         }
 
+        // Ghép Trường/Ngành và Lớp/Năm học thành 1 dòng gọn gàng để hiển thị trên Hồ sơ.
         public String formattedAcademicLine() {
             if (!schoolMajor.isEmpty() && !classYear.isEmpty()) {
                 return schoolMajor + " · " + classYear;
@@ -58,6 +59,7 @@ public final class ProfileMetadataStore {
 
     private ProfileMetadataStore() { }
 
+    // Đọc thông tin hồ sơ mở rộng từ SharedPreferences, mục tiêu ngày từ SQLite và đường dẫn ảnh avatar nội bộ.
     public static Data load(Context context) {
         Context app = context.getApplicationContext();
         SharedPreferences prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
@@ -70,6 +72,7 @@ public final class ProfileMetadataStore {
         return new Data(schoolMajor, classYear, bio, dailyGoal, avatarPath);
     }
 
+    // Lưu trường/lớp/bio vào SharedPreferences và cập nhật mục tiêu phút học/ngày vào bảng SQLite app_settings.
     public static void save(Context context, String schoolMajor, String classYear,
                             String bio, int dailyGoalMinutes) {
         Context app = context.getApplicationContext();
@@ -83,7 +86,7 @@ public final class ProfileMetadataStore {
         writeDailyGoalMinutes(app, clampedGoal);
     }
 
-    /** Copies and downscales a picked gallery image into internal storage so it persists safely. */
+    // Đọc ảnh người dùng chọn từ thư viện, thu nhỏ <= 512px và lưu vĩnh viễn vào filesDir/profile_avatar.jpg.
     public static boolean saveAvatarFromUri(Context context, Uri sourceUri) {
         if (sourceUri == null) return false;
         Context app = context.getApplicationContext();
@@ -117,6 +120,7 @@ public final class ProfileMetadataStore {
         }
     }
 
+    // Xóa file ảnh đại diện cục bộ và xóa đường dẫn avatar trong SQLite.
     public static void clearAvatar(Context context) {
         Context app = context.getApplicationContext();
         File avatarFile = new File(app.getFilesDir(), AVATAR_FILENAME);
@@ -127,6 +131,7 @@ public final class ProfileMetadataStore {
         updateAvatarUriColumn(app, null);
     }
 
+    // Xóa toàn bộ thông tin hồ sơ mở rộng, ảnh đại diện và đặt lại mục tiêu ngày về mặc định (khi đăng xuất).
     public static void clearAll(Context context) {
         Context app = context.getApplicationContext();
         app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply();
@@ -134,6 +139,7 @@ public final class ProfileMetadataStore {
         writeDailyGoalMinutes(app, DEFAULT_DAILY_GOAL_MINUTES);
     }
 
+    // Đóng gói thông tin hồ sơ + ảnh thumbnail Base64 thành JSONObject để đồng bộ lên Firestore.
     public static JSONObject toJson(Context context) throws JSONException {
         Data data = load(context);
         JSONObject obj = new JSONObject();
@@ -145,6 +151,7 @@ public final class ProfileMetadataStore {
         return obj;
     }
 
+    // Khôi phục thông tin hồ sơ và ảnh đại diện từ JSON tải về từ Firestore.
     public static void fromJson(Context context, JSONObject obj) {
         if (obj == null) return;
         save(context,
@@ -162,6 +169,7 @@ public final class ProfileMetadataStore {
         }
     }
 
+    // Nén ảnh đại diện thành thumbnail <= 256px (JPEG 72%) rồi mã hóa chuỗi Base64 nhỏ gọn để lưu Cloud.
     private static String encodeAvatarBase64(String avatarPath) {
         if (avatarPath == null || avatarPath.trim().isEmpty()) return "";
         try {
@@ -192,6 +200,7 @@ public final class ProfileMetadataStore {
         }
     }
 
+    // Giải mã chuỗi Base64 từ Cloud ngược lại thành file ảnh profile_avatar.jpg trong bộ nhớ trong.
     private static void restoreAvatarFromBase64(Context context, String encoded) {
         Context app = context.getApplicationContext();
         try {

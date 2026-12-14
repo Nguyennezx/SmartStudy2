@@ -32,6 +32,7 @@ public final class BleForegroundService extends Service {
     private static boolean running;
     private static String lastStatus = "";
 
+    // Tự động bật, cập nhật chữ hoặc tắt Foreground Service theo trạng thái kết nối BLE hiện tại.
     public static void sync(Context context, SmartStudyBleClient.State state) {
         if (state == null) return;
         boolean shouldRun = state.connectedOrConnecting();
@@ -59,6 +60,7 @@ public final class BleForegroundService extends Service {
         }
     }
 
+    // Dừng Foreground Service và gỡ thông báo thường trực khỏi thanh trạng thái.
     public static void stop(Context context) {
         running = false;
         lastStatus = "";
@@ -67,6 +69,7 @@ public final class BleForegroundService extends Service {
         } catch (IllegalStateException | SecurityException ignored) { }
     }
 
+    // Chọn nội dung trạng thái hiển thị trên thông báo thường trực (lỗi cảm biến, sai tư thế, nhắc đứng dậy, đã kết nối).
     private static String buildStatusText(Context context, SmartStudyBleClient.State state) {
         if (state.sensorError) return context.getString(R.string.ble_notif_sensor_error);
         if (state.evaluation != null && state.evaluation.alertActive) {
@@ -79,6 +82,7 @@ public final class BleForegroundService extends Service {
         return context.getString(R.string.ble_notif_connecting);
     }
 
+    // Nhận lệnh khởi động/cập nhật thông báo Foreground (kiểu connectedDevice) hoặc xử lý nút "Ngắt kết nối".
     @Override
     public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
         if (intent != null && ACTION_DISCONNECT.equals(intent.getAction())) {
@@ -110,6 +114,7 @@ public final class BleForegroundService extends Service {
         return START_NOT_STICKY;
     }
 
+    // Tự động ngắt kết nối BLE và dừng Service khi người dùng vuốt tắt hẳn app khỏi danh sách đa nhiệm.
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         BleSession.get(this).disconnect(R.string.ble_disconnected);

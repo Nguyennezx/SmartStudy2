@@ -20,6 +20,7 @@ public final class AuthValidator {
 
     private AuthValidator() { }
 
+    // Kiểm tra email có rỗng hoặc sai định dạng Regex hay không.
     public static Error validateEmail(String email) {
         String trimmed = email == null ? "" : email.trim();
         if (trimmed.isEmpty()) return Error.EMPTY_EMAIL;
@@ -27,6 +28,7 @@ public final class AuthValidator {
         return Error.NONE;
     }
 
+    // Kiểm tra dữ liệu form Đăng nhập: email hợp lệ và mật khẩu >= 6 ký tự.
     public static Error validateLogin(String email, String password) {
         Error emailError = validateEmail(email);
         if (emailError != Error.NONE) return emailError;
@@ -35,6 +37,7 @@ public final class AuthValidator {
         return Error.NONE;
     }
 
+    // Kiểm tra dữ liệu form Đăng ký: đủ họ tên, email/mật khẩu hợp lệ và mật khẩu nhập lại khớp.
     public static Error validateRegister(String displayName, String email,
                                          String password, String confirmPassword) {
         if (displayName == null || displayName.trim().isEmpty()) return Error.EMPTY_NAME;

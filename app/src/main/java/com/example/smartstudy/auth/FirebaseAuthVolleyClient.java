@@ -56,6 +56,7 @@ public final class FirebaseAuthVolleyClient {
                 ? "" : BuildConfig.FIREBASE_WEB_API_KEY.trim();
     }
 
+    // Lấy RequestQueue dùng chung (Singleton) cho toàn bộ các yêu cầu mạng Volley.
     private static synchronized RequestQueue getQueue(Context context) {
         if (sharedQueue == null) {
             sharedQueue = Volley.newRequestQueue(context.getApplicationContext());
@@ -63,10 +64,12 @@ public final class FirebaseAuthVolleyClient {
         return sharedQueue;
     }
 
+    // Kiểm tra đã cấu hình FIREBASE_WEB_API_KEY trong local.properties hay chưa.
     public boolean hasApiKey() {
         return !apiKey.isEmpty();
     }
 
+    // Gọi API Firebase đăng nhập bằng Email và Mật khẩu (accounts:signInWithPassword).
     public void signIn(String email, String password, boolean rememberMe, AuthCallback callback) {
         if (!ensureApiKey(callback)) return;
         JSONObject body = new JSONObject();
@@ -82,6 +85,7 @@ public final class FirebaseAuthVolleyClient {
                 error -> callback.onError(mapVolleyError(error)));
     }
 
+    // Gọi API Firebase đăng ký tài khoản mới (accounts:signUp), sau đó cập nhật tên hiển thị.
     public void signUp(String displayName, String email, String password,
                        boolean rememberMe, AuthCallback callback) {
         if (!ensureApiKey(callback)) return;
@@ -114,6 +118,7 @@ public final class FirebaseAuthVolleyClient {
         }, error -> callback.onError(mapVolleyError(error)));
     }
 
+    // Cập nhật tên hiển thị lên Firebase Auth (tự động làm mới idToken trước nếu sắp hết hạn).
     public void updateDisplayName(AuthSession.User current, String newName, AuthCallback callback) {
         if (!ensureApiKey(callback)) return;
         final String cleanName = newName.trim();
@@ -132,6 +137,7 @@ public final class FirebaseAuthVolleyClient {
         }
     }
 
+    // Gửi yêu cầu POST accounts:update kèm idToken để lưu displayName mới lên Firebase.
     private void sendUpdateProfile(AuthSession.User current, String idToken,
                                    String cleanName, AuthCallback callback) {
         JSONObject body = new JSONObject();
@@ -156,6 +162,7 @@ public final class FirebaseAuthVolleyClient {
         }, error -> callback.onError(mapVolleyError(error)));
     }
 
+    // Gửi email đặt lại mật khẩu bằng tiếng Việt (accounts:sendOobCode, requestType = PASSWORD_RESET).
     public void sendPasswordReset(String email, SimpleCallback callback) {
         if (!hasApiKey()) {
             callback.onError(missingKeyMessage());
@@ -173,6 +180,7 @@ public final class FirebaseAuthVolleyClient {
                 error -> callback.onError(mapVolleyError(error)));
     }
 
+    // Gửi email xác minh tài khoản bằng tiếng Việt (accounts:sendOobCode, requestType = VERIFY_EMAIL).
     public void sendEmailVerification(String idToken, SimpleCallback callback) {
         if (!hasApiKey()) {
             callback.onError(missingKeyMessage());
@@ -194,6 +202,7 @@ public final class FirebaseAuthVolleyClient {
                 error -> callback.onError(mapVolleyError(error)));
     }
 
+    // Hỏi trực tiếp server Firebase (accounts:lookup) xem người dùng đã bấm link xác minh email hay chưa.
     public void checkEmailVerified(String idToken, VerificationCallback callback) {
         if (!hasApiKey()) {
             callback.onError(missingKeyMessage());
@@ -214,6 +223,7 @@ public final class FirebaseAuthVolleyClient {
                 error -> callback.onError(mapVolleyError(error)));
     }
 
+    // Đọc cờ emailVerified trong đối tượng JSON trả về từ API accounts:lookup.
     static boolean parseEmailVerified(JSONObject response) {
         if (response == null) return false;
         org.json.JSONArray users = response.optJSONArray("users");
@@ -226,17 +236,20 @@ public final class FirebaseAuthVolleyClient {
         return parseEmailVerifiedRaw(response.toString());
     }
 
+    // Kiểm tra chuỗi JSON thô có chứa "emailVerified":true hay không (hỗ trợ chạy Unit Test JVM).
     static boolean parseEmailVerifiedRaw(String rawJson) {
         if (rawJson == null || rawJson.isEmpty()) return false;
         return rawJson.replaceAll("\\s+", "").contains("\"emailVerified\":true");
     }
 
+    // Tạo header X-Firebase-Locale: vi để email và trang xác nhận Firebase hiển thị tiếng Việt.
     private static Map<String, String> vietnameseLocaleHeaders() {
         Map<String, String> headers = new HashMap<>();
         headers.put("X-Firebase-Locale", LOCALE_VI);
         return headers;
     }
 
+    // Dùng refreshToken đổi lấy idToken mới (vì idToken của Firebase hết hạn sau 1 giờ).
     public void refreshIdToken(AuthSession.User current, AuthCallback callback) {
         if (!ensureApiKey(callback)) return;
         String url = SECURE_TOKEN_URL + apiKey;
@@ -267,6 +280,7 @@ public final class FirebaseAuthVolleyClient {
         queue.add(request);
     }
 
+    // Gửi yêu cầu HTTP POST dạng JSON qua Volley (không kèm header phụ).
     private void enqueueJsonPost(
             String url,
             JSONObject body,
@@ -275,6 +289,7 @@ public final class FirebaseAuthVolleyClient {
         enqueueJsonPost(url, body, null, onSuccess, onError);
     }
 
+    // Gửi yêu cầu HTTP POST dạng JSON qua Volley kèm header tùy chọn và timeout 15 giây.
     private void enqueueJsonPost(
             String url,
             JSONObject body,
@@ -296,6 +311,7 @@ public final class FirebaseAuthVolleyClient {
         queue.add(request);
     }
 
+    // Kiểm tra có API key trước khi gọi Firebase Auth; nếu thiếu thì báo lỗi ngay cho callback.
     private boolean ensureApiKey(AuthCallback callback) {
         if (!hasApiKey()) {
             callback.onError(missingKeyMessage());
@@ -308,6 +324,7 @@ public final class FirebaseAuthVolleyClient {
         return "Chưa cấu hình FIREBASE_WEB_API_KEY trong local.properties.";
     }
 
+    // Chuyển JSON phản hồi đăng nhập/đăng ký thành đối tượng AuthSession.User.
     private static AuthSession.User parseUser(JSONObject response, String fallbackEmail,
                                               String fallbackName, boolean rememberMe) {
         String uid = response.optString("localId", "");
@@ -321,6 +338,7 @@ public final class FirebaseAuthVolleyClient {
         return new AuthSession.User(uid, email, name, idToken, refreshToken, expiresAtMs, rememberMe);
     }
 
+    // Chuyển số giây hết hạn token từ chuỗi sang kiểu long (mặc định 3600 giây).
     private static long parseExpiresSeconds(String value) {
         try {
             long parsed = Long.parseLong(value.trim());
@@ -330,6 +348,7 @@ public final class FirebaseAuthVolleyClient {
         }
     }
 
+    // Phân loại lỗi Volley (lỗi từ Firebase, timeout, SSL, DNS, mất mạng) thành thông báo tiếng Việt.
     static String mapVolleyError(VolleyError error) {
         if (error == null) return FirebaseAuthErrorMapper.toVietnameseMessage("", false);
         if (error.networkResponse != null) {
@@ -359,6 +378,7 @@ public final class FirebaseAuthVolleyClient {
         return "Lỗi kết nối (" + detail + ").";
     }
 
+    // Duyệt chuỗi ngoại lệ gốc (getCause) để kiểm tra có chứa loại lỗi mạng cụ thể (SSL/DNS) hay không.
     static boolean hasCause(Throwable error, Class<? extends Throwable> type) {
         Throwable cursor = error;
         int depth = 0;

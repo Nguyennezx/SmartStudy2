@@ -56,6 +56,7 @@ public class StatisticsFragment extends Fragment {
         return inflater.inflate(R.layout.fragment_statistics, container, false);
     }
 
+    // Khởi tạo màn hình Thống kê: gắn RecyclerView lịch sử phiên, nhúng tab Học tập và lắng nghe LiveData Tư thế.
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -119,6 +120,7 @@ public class StatisticsFragment extends Fragment {
         outState.putBoolean(STATE_SHOW_POSTURE, showPostureTab);
     }
 
+    // Đổi màu 2 nút pill Học tập / Tư thế và ẩn hiện vùng nội dung tương ứng.
     private void renderTabToggle(View view) {
         MaterialButton studyTab = view.findViewById(R.id.statistics_tab_study);
         MaterialButton postureTab = view.findViewById(R.id.statistics_tab_posture);
@@ -139,6 +141,7 @@ public class StatisticsFragment extends Fragment {
         button.setIconTint(ColorStateList.valueOf(fg));
     }
 
+    // Cập nhật tên kỳ lọc (VD: Tuần này) và khoảng ngày (VD: 14/12 – 20/12) trên nút chọn thời gian.
     private void renderPeriodLabel(View view, PostureStatsCalculator.Period period) {
         PostureStatsCalculator.Period resolved = period == null
                 ? PostureStatsCalculator.Period.THIS_WEEK : period;
@@ -148,6 +151,7 @@ public class StatisticsFragment extends Fragment {
         range.setText(formatPeriodRange(resolved, LocalDate.now()));
     }
 
+    // Đổ dữ liệu tổng hợp lên biểu đồ Donut, biểu đồ cột, số lần nhắc, thanh phân loại lỗi và danh sách phiên.
     private void renderSummary(View view, PostureStatsCalculator.Summary summary) {
         if (summary == null) return;
         PostureDonutView donut = view.findViewById(R.id.statistics_donut_view);
@@ -191,6 +195,7 @@ public class StatisticsFragment extends Fragment {
         sessionAdapter.submitList(summary.sessions);
     }
 
+    // Tính phần trăm và cập nhật 1 dòng trong thẻ phân loại lỗi (Cúi trước / Nghiêng trái / Nghiêng phải).
     private void bindBreakdownRow(View root, int valueId, int barId, long seconds, long total) {
         int pct = total <= 0L ? 0 : Math.max(0, Math.min(100, Math.round(100f * seconds / (float) total)));
         TextView valueView = root.findViewById(valueId);
@@ -200,6 +205,7 @@ public class StatisticsFragment extends Fragment {
         bar.setProgress(pct);
     }
 
+    // Mở hộp thoại BottomSheetDialog để người dùng chọn khoảng thời gian thống kê.
     private void showPeriodBottomSheet() {
         BottomSheetDialog sheet = new BottomSheetDialog(requireContext());
         LayoutInflater inflater = LayoutInflater.from(requireContext());
@@ -279,6 +285,7 @@ public class StatisticsFragment extends Fragment {
         return SHORT_DATE.format(range.start) + " – " + SHORT_DATE.format(range.end);
     }
 
+    // Hiện hộp thoại xác nhận trước khi xóa sạch lịch sử đo tư thế.
     private void confirmClearHistory() {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.stats_clear_confirm_title)

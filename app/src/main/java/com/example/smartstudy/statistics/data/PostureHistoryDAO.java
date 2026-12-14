@@ -25,6 +25,7 @@ public final class PostureHistoryDAO {
         this.helper = helper;
     }
 
+    // Chèn mới (existingId <= 0) hoặc cập nhật đè dòng phiên đo hiện tại trong bảng SQLite posture_sessions.
     public synchronized long upsertSession(
             long existingId,
             long startedAtMs,
@@ -71,6 +72,7 @@ public final class PostureHistoryDAO {
         return db.insert(TABLE_SESSIONS, null, values);
     }
 
+    // Truy vấn danh sách các phiên tư thế trong khoảng ngày [startDayKey..endDayKey], sắp xếp mới nhất trước.
     public synchronized List<PostureSessionRecord> getSessionsBetween(String startDayKey, String endDayKey) {
         List<PostureSessionRecord> result = new ArrayList<>();
         SQLiteDatabase db = helper.getReadableDatabase();
@@ -113,6 +115,7 @@ public final class PostureHistoryDAO {
         return result;
     }
 
+    // Xóa toàn bộ các dòng trong bảng posture_sessions.
     public synchronized void clearAll() {
         helper.getWritableDatabase().delete(TABLE_SESSIONS, null, null);
     }

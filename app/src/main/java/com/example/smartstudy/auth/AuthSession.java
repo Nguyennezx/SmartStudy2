@@ -43,6 +43,7 @@ public final class AuthSession {
             this.remembered = remembered;
         }
 
+        // Trả về tên hiển thị ưu tiên; nếu rỗng thì lấy phần trước dấu @ của email, hoặc "Bạn".
         public String effectiveName() {
             if (!displayName.trim().isEmpty()) return displayName.trim();
             int at = email.indexOf('@');
@@ -54,6 +55,7 @@ public final class AuthSession {
 
     private AuthSession() { }
 
+    // Lấy tài khoản đang đăng nhập từ RAM; nếu mở lại app thì đọc từ SharedPreferences (khi bật Ghi nhớ).
     public static synchronized User getCurrentUser(Context context) {
         if (runtimeUser != null) return runtimeUser;
         SharedPreferences prefs = context.getApplicationContext()
@@ -73,10 +75,12 @@ public final class AuthSession {
         return runtimeUser;
     }
 
+    // Kiểm tra nhanh hiện tại có tài khoản nào đang đăng nhập không.
     public static synchronized boolean isLoggedIn(Context context) {
         return getCurrentUser(context) != null;
     }
 
+    // Lưu phiên đăng nhập vào RAM + SharedPreferences (nếu chọn Ghi nhớ) và đồng bộ tên vào SQLite user_profile.
     public static synchronized void saveLogin(Context context, User user) {
         User previous = getCurrentUser(context);
         boolean changedAccount = previous == null || !previous.uid.equals(user.uid);
@@ -103,6 +107,7 @@ public final class AuthSession {
         syncLocalUserProfile(context, user.effectiveName());
     }
 
+    // Xóa phiên đăng nhập khỏi RAM & SharedPreferences, đặt lại tên mặc định "Bạn" trong SQLite.
     public static synchronized void logout(Context context) {
         PomodoroReminders.cancel(context, NotificationInbox.owner(context));
         runtimeUser = null;
@@ -115,6 +120,7 @@ public final class AuthSession {
         syncLocalUserProfile(context, "Bạn");
     }
 
+    // Cập nhật cột display_name trong bảng SQLite user_profile (id = 1) để các tab khác hiển thị đồng bộ.
     private static void syncLocalUserProfile(Context context, String displayName) {
         String safeName = displayName == null || displayName.trim().isEmpty() ? "Bạn" : displayName.trim();
         try {

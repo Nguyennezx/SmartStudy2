@@ -35,6 +35,7 @@ public class MainActivity extends AppCompatActivity {
     private ViewPager viewPager;
     private BottomNavigationView navigation;
 
+    // Khởi tạo màn hình chính: thiết lập ViewPager 5 tab, đồng bộ 2 chiều với BottomNavigationView và nút Hồ sơ.
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -142,6 +143,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    // Cập nhật lời chào tài khoản và tự động đồng bộ Cloud khi quay lại màn hình chính.
     @Override
     protected void onResume() {
         super.onResume();
@@ -152,6 +154,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // Lưu checkpoint BLE (nếu đang kết nối) và tự động đồng bộ Cloud khi rời khỏi app.
     @Override
     protected void onStop() {
         super.onStop();
@@ -166,6 +169,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // Hiển thị lời chào "Xin chào, <tên>" trên thanh tiêu đề nếu đã đăng nhập, ngược lại hiện slogan mặc định.
     private void updateHeaderAccountStatus() {
         TextView subtitle = findViewById(R.id.header_subtitle);
         if (subtitle == null) return;
@@ -177,6 +181,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // Lưu lại tab đang chọn để khôi phục đúng vị trí khi xoay màn hình.
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putInt(STATE_SELECTED_TAB, selectedTabId);

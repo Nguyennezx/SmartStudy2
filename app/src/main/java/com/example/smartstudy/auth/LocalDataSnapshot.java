@@ -72,6 +72,7 @@ public final class LocalDataSnapshot {
 
     private LocalDataSnapshot() { }
 
+    // Xuất toàn bộ các bảng SQLite + posture_sessions + profile_meta thành chuỗi JSON kèm mã băm SHA-256.
     public static ExportResult exportAll(Context context) throws JSONException {
         JSONObject root = new JSONObject();
         root.put("schemaVersion", 2);
@@ -126,6 +127,7 @@ public final class LocalDataSnapshot {
                 postureArray.length());
     }
 
+    // Tính mã băm SHA-256 dạng chuỗi hex để phát hiện dữ liệu có thay đổi hay không trước khi đồng bộ.
     static String sha256Hex(String input) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -141,6 +143,7 @@ public final class LocalDataSnapshot {
         }
     }
 
+    // Khôi phục toàn bộ dữ liệu từ chuỗi JSON Cloud vào SQLite (trong 1 Transaction đúng thứ tự khóa ngoại) và hồ sơ.
     public static void restoreAll(Context context, String payloadJson) throws JSONException {
         if (payloadJson == null || payloadJson.trim().isEmpty()) return;
         JSONObject root = new JSONObject(payloadJson);
@@ -191,7 +194,7 @@ public final class LocalDataSnapshot {
         ProfileMetadataStore.fromJson(context, root.optJSONObject("profile_meta"));
     }
 
-    /** Clears all per-user local data when switching accounts or signing out. */
+    // Xóa sạch toàn bộ dữ liệu học tập, tư thế và hồ sơ cục bộ trên máy khi đăng xuất hoặc đổi tài khoản.
     public static void clearAllUserData(Context context) {
         SQLiteDatabase studyDb = DatabaseHelper.getInstance(context).getWritableDatabase();
         studyDb.beginTransaction();
@@ -211,6 +214,7 @@ public final class LocalDataSnapshot {
         ProfileMetadataStore.clearAll(context);
     }
 
+    // Đọc động toàn bộ các dòng và mọi cột của một bảng SQLite chuyển thành JSONArray.
     private static JSONArray readTable(SQLiteDatabase db, String table) throws JSONException {
         JSONArray array = new JSONArray();
         try (Cursor cursor = db.query(table, null, null, null, null, null, null)) {
@@ -243,6 +247,7 @@ public final class LocalDataSnapshot {
         return array;
     }
 
+    // Cập nhật dòng duy nhất (id = 1) của bảng user_profile hoặc app_settings khi khôi phục.
     private static void updateSingletonRow(SQLiteDatabase db, String table, JSONArray rows) {
         if (rows == null || rows.length() == 0) return;
         JSONObject row = rows.optJSONObject(0);
@@ -254,6 +259,7 @@ public final class LocalDataSnapshot {
         }
     }
 
+    // Chuyển một dòng JSONObject thành ContentValues đúng kiểu dữ liệu để chèn vào SQLite.
     private static ContentValues toContentValues(JSONObject row) {
         ContentValues values = new ContentValues();
         Iterator<String> keys = row.keys();

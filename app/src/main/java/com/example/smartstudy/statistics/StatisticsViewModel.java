@@ -28,20 +28,24 @@ public class StatisticsViewModel extends AndroidViewModel {
         refresh();
     }
 
+    // Trả về LiveData khoảng thời gian đang chọn (Tuần này, Hôm nay, Tuần trước, 30 ngày qua).
     public LiveData<PostureStatsCalculator.Period> getSelectedPeriod() {
         return selectedPeriod;
     }
 
+    // Trả về LiveData kết quả tổng hợp thống kê tư thế để Fragment vẽ biểu đồ.
     public LiveData<PostureStatsCalculator.Summary> getSummary() {
         return summary;
     }
 
+    // Đổi khoảng thời gian lọc thống kê và tự động tải lại số liệu.
     public void setPeriod(PostureStatsCalculator.Period period) {
         if (period == null) return;
         selectedPeriod.setValue(period);
         refresh();
     }
 
+    // Ép lưu phiên BLE đang chạy xuống SQLite rồi đọc và tổng hợp lại toàn bộ thống kê tư thế.
     public void refresh() {
         // Flush any live BLE tracking progress so stats reflect the latest wearing seconds.
         BleSession.get(getApplication()).flushSessionCheckpoint();
@@ -55,6 +59,7 @@ public class StatisticsViewModel extends AndroidViewModel {
                 period, today, ZoneId.systemDefault(), records));
     }
 
+    // Xóa toàn bộ lịch sử phiên tư thế trong SQLite và làm mới lại giao diện.
     public void clearHistory() {
         dao.clearAll();
         refresh();

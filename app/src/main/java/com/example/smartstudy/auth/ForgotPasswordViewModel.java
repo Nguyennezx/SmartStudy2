@@ -36,25 +36,31 @@ public class ForgotPasswordViewModel extends AndroidViewModel {
                 Boolean.TRUE.equals(savedState.get("reset.sent")), null));
     }
 
+    // Trả về LiveData trạng thái (loading, sent, error) để Activity quan sát.
     LiveData<State> state() { return state; }
 
+    // Đọc email hiện tại đang lưu trong SavedStateHandle (không mất khi xoay màn hình).
     String email() {
         String value = savedState.get("reset.email");
         return value == null ? "" : value;
     }
 
+    // Điền sẵn email ban đầu từ màn hình gọi sang (chỉ điền 1 lần duy nhất).
     void initializeEmail(String email) {
         if (!savedState.contains("reset.email")) setEmail(email == null ? "" : email);
     }
 
+    // Cập nhật chuỗi email vào SavedStateHandle mỗi khi người dùng gõ.
     void setEmail(String email) { savedState.set("reset.email", email); }
 
+    // Quay lại chế độ nhập để người dùng sửa sang email khác.
     void editEmail() {
         if (state.getValue().loading) return;
         savedState.set("reset.sent", false);
         state.setValue(new State(false, false, null));
     }
 
+    // Kiểm tra định dạng email và gọi Firebase gửi liên kết đặt lại mật khẩu.
     void send() {
         State current = state.getValue();
         if (current.loading || current.sent) return;

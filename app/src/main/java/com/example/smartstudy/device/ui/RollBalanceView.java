@@ -37,15 +37,13 @@ public class RollBalanceView extends View {
         textPaint.setColor(0xFF5D6A89);
     }
 
-    /**
-     * Maps roll1 to normalized track position in [-1, +1]:
-     * +roll (nghiêng Trái) moves left toward -1; -roll (nghiêng Phải) moves right toward +1.
-     */
+    // Quy đổi góc nghiêng ngang (-25°..+25°) sang vị trí trục ngang [-1..+1] (+ nghiêng Trái sang trái, - nghiêng Phải sang phải).
     public static float computeNormalizedPosition(float rollDegrees) {
         float clamped = Math.max(-MAX_DISPLAY_DEG, Math.min(MAX_DISPLAY_DEG, rollDegrees));
         return -clamped / MAX_DISPLAY_DEG;
     }
 
+    // Cập nhật góc nghiêng ngang mới và kích hoạt bộ làm mượt để di chuyển chấm tròn trên thanh cân bằng.
     public void setRoll(float rollDegrees, boolean hasData, boolean assessing) {
         boolean resolvedAssessing = hasData && assessing;
         if (this.targetRoll == rollDegrees && this.hasData == hasData
@@ -80,6 +78,7 @@ public class RollBalanceView extends View {
         lastFrameNanos = 0L;
     }
 
+    // Vẽ thanh ngang, vùng an toàn ±10°, chấm tròn chỉ thị và nhãn góc Trái/Phải trên Canvas.
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);

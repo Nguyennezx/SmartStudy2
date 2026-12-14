@@ -82,6 +82,7 @@ public class DeviceFragment extends Fragment {
         return inflater.inflate(R.layout.fragment_device, container, false);
     }
 
+    // Khởi tạo giao diện tab Thiết bị, gắn sự kiện nút Kết nối/Hiệu chuẩn/Reset/Cảnh báo và lắng nghe LiveData BLE.
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -141,6 +142,7 @@ public class DeviceFragment extends Fragment {
         if (getView() != null && mViewModel != null) render(getView());
     }
 
+    // Kiểm tra lần lượt hỗ trợ BLE, quyền Bluetooth, bật Bluetooth, vị trí và quyền thông báo trước khi quét.
     private void requestConnection() {
         SmartStudyBleClient client = mViewModel.getBle();
         if (!client.supported()) { showMessage(R.string.ble_unsupported); return; }
@@ -193,6 +195,7 @@ public class DeviceFragment extends Fragment {
         if (getView() != null) Snackbar.make(getView(), message, Snackbar.LENGTH_LONG).show();
     }
 
+    // Vẽ lại toàn bộ trạng thái kết nối, góc đo, hình nhân vật, thanh cân bằng và các nút điều khiển mỗi khi có dữ liệu BLE mới.
     private void render(View view) {
         SmartStudyBleClient.State ble = mViewModel.getBle().getState().getValue();
         if (ble == null) return;
@@ -278,6 +281,7 @@ public class DeviceFragment extends Fragment {
         rendering = false;
     }
 
+    // Cập nhật thẻ thống kê phiên đang chạy: tổng thời gian, đúng/sai, % tư thế tốt, số lần nhắc và thanh 45 phút.
     private void renderSessionCard(View view, SmartStudyBleClient.State ble) {
         SessionTimeTracker.Snapshot session = ble.session;
         setText(text(view, R.id.device_session_tracked),
@@ -338,6 +342,7 @@ public class DeviceFragment extends Fragment {
         return clockFormat.format(new Date(wallMs));
     }
 
+    // Hiển thị banner cảnh báo nổi bật khi lỗi cảm biến, ngồi sai quá 4 giây hoặc đến mốc nhắc 45 phút.
     private void renderAlertBanner(View view, SmartStudyBleClient.State ble,
                                    PostureEvaluator.Result evaluation) {
         TextView banner = text(view, R.id.device_alert_banner);
@@ -376,6 +381,7 @@ public class DeviceFragment extends Fragment {
         banner.setBackground(bg);
     }
 
+    // Hiển thị chi tiết các thông số góc lưng trên/dưới, độ cong cột sống, góc nghiêng ngang, nhãn AI và trạng thái MPU.
     private void renderLiveData(View view, SmartStudyBleClient.State ble, PostureSample sample) {
         String emptyAngle = getString(R.string.device_empty_angle);
         setText(text(view, R.id.device_metric_upper), sample == null
@@ -415,6 +421,7 @@ public class DeviceFragment extends Fragment {
         }
     }
 
+    // Tạo danh sách nút chọn thiết bị SmartStudy-BLE tìm thấy (chỉ dựng lại view khi danh sách thay đổi).
     private void renderCandidates(View view, SmartStudyBleClient.State state) {
         LinearLayout container = view.findViewById(R.id.device_scan_results);
         StringBuilder key = new StringBuilder();
@@ -446,6 +453,7 @@ public class DeviceFragment extends Fragment {
         setText(view, view.getContext().getText(resource));
     }
 
+    // Chỉ cập nhật chữ trên TextView khi nội dung thật sự đổi để tránh vẽ lại layout thừa 10 lần/giây.
     private static void setText(TextView view, CharSequence value) {
         // Avoid asking the full screen to lay out again for unchanged labels on each BLE frame.
         if (!TextUtils.equals(view.getText(), value)) view.setText(value);

@@ -49,6 +49,7 @@ public final class PostureSample {
         this.needsCalibration = needsCalibration;
     }
 
+    // Tách 11 chỉ số trong thẻ [CSV:...] và nhãn + độ tự tin trong thẻ [AI:...] thành đối tượng PostureSample.
     public static PostureSample parse(String line) {
         if (line == null) return null;
         Matcher csv = CSV.matcher(line);
@@ -79,11 +80,12 @@ public final class PostureSample {
         }
     }
 
-    /** Spine curvature computed on the app per firmware spec: pitch1 - pitch2. */
+    // Tính độ cong cột sống ngay trên app theo công thức: góc lưng trên - góc lưng dưới.
     public float spineBend() {
         return upperPitch - lowerPitch;
     }
 
+    // Kiểm tra nhãn AI nhận được có thuộc 1 trong 5 nhãn chuẩn hay không.
     public boolean knownLabel() {
         return LABEL_UPRIGHT.equals(label)
                 || LABEL_FORWARD.equals(label)
@@ -92,12 +94,14 @@ public final class PostureSample {
                 || LABEL_RECLINE.equals(label);
     }
 
+    // Trả về true nếu nhãn AI thuộc nhóm tư thế xấu (cúi trước, nghiêng trái hoặc nghiêng phải).
     public boolean isBadAiLabel() {
         return LABEL_FORWARD.equals(label)
                 || LABEL_LEFT.equals(label)
                 || LABEL_RIGHT.equals(label);
     }
 
+    // Trả về true nếu nhãn AI là ngồi thẳng.
     public boolean upright() {
         return LABEL_UPRIGHT.equals(label);
     }
