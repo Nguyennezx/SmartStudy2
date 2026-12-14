@@ -30,6 +30,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -45,7 +46,6 @@ public final class StudyStatisticsFragment extends Fragment {
     private static final int COLOR_TAB_INACTIVE_FG = 0xFF4A5472;
     private static final int COLOR_TITLE = 0xFF191D3D;
     private static final int COLOR_SUBTITLE = 0xFF68728F;
-    private static final int COLOR_BODY = 0xFF4A5472;
     private static final int COLOR_TRACK = 0xFFE9EEF8;
 
     private static final Locale VI_LOCALE = new Locale("vi", "VN");
@@ -179,18 +179,7 @@ public final class StudyStatisticsFragment extends Fragment {
     }
 
     private void renderAssignments(StudyStatisticsSnapshot snapshot) {
-        TextView emptyView = screen.findViewById(R.id.study_stat_assignments_empty);
-        View bodyView = screen.findViewById(R.id.study_stat_assignments_body);
-
         int total = snapshot.totalAssignments();
-        if (total == 0) {
-            emptyView.setVisibility(View.VISIBLE);
-            bodyView.setVisibility(View.GONE);
-            return;
-        }
-        emptyView.setVisibility(View.GONE);
-        bodyView.setVisibility(View.VISIBLE);
-
         int percent = snapshot.assignmentCompletionPercent();
         ((TextView) screen.findViewById(R.id.study_stat_assignments_percent))
                 .setText(getString(R.string.study_stat_assignments_percent, percent));
@@ -200,14 +189,43 @@ public final class StudyStatisticsFragment extends Fragment {
         LinearProgressIndicator progress = screen.findViewById(R.id.study_stat_assignments_progress);
         progress.setProgress(percent);
 
-        ((TextView) screen.findViewById(R.id.study_stat_kpi_todo))
-                .setText(String.valueOf(snapshot.todoCount));
-        ((TextView) screen.findViewById(R.id.study_stat_kpi_in_progress))
-                .setText(String.valueOf(snapshot.inProgressCount));
-        ((TextView) screen.findViewById(R.id.study_stat_kpi_done))
-                .setText(String.valueOf(snapshot.doneCount));
-        ((TextView) screen.findViewById(R.id.study_stat_kpi_overdue))
-                .setText(String.valueOf(snapshot.overdueCount));
+        List<StudyBarChartView.BarEntry> chartEntries = new ArrayList<>(4);
+        chartEntries.add(new StudyBarChartView.BarEntry(
+                getString(R.string.study_stat_assignments_todo),
+                snapshot.todoCount,
+                String.valueOf(snapshot.todoCount),
+                0xFF94A3B8,
+                false));
+        chartEntries.add(new StudyBarChartView.BarEntry(
+                getString(R.string.study_stat_assignments_in_progress),
+                snapshot.inProgressCount,
+                String.valueOf(snapshot.inProgressCount),
+                0xFF5E6FF3,
+                snapshot.inProgressCount > 0));
+        chartEntries.add(new StudyBarChartView.BarEntry(
+                getString(R.string.study_stat_assignments_done),
+                snapshot.doneCount,
+                String.valueOf(snapshot.doneCount),
+                0xFF2C7A5B,
+                snapshot.doneCount > 0));
+        chartEntries.add(new StudyBarChartView.BarEntry(
+                getString(R.string.study_stat_assignments_overdue),
+                snapshot.overdueCount,
+                String.valueOf(snapshot.overdueCount),
+                0xFFE5484D,
+                snapshot.overdueCount > 0));
+        StudyBarChartView barChart = screen.findViewById(R.id.study_stat_assignments_bar_chart);
+        barChart.setData(chartEntries, 0f, 0f, null, "0");
+
+        TextView emptyView = screen.findViewById(R.id.study_stat_assignments_empty);
+        View detailsView = screen.findViewById(R.id.study_stat_assignments_details);
+        if (total == 0) {
+            emptyView.setVisibility(View.VISIBLE);
+            detailsView.setVisibility(View.GONE);
+            return;
+        }
+        emptyView.setVisibility(View.GONE);
+        detailsView.setVisibility(View.VISIBLE);
 
         ((TextView) screen.findViewById(R.id.study_stat_assignments_upcoming))
                 .setText(getString(R.string.study_stat_assignments_upcoming, snapshot.upcomingCount));
@@ -230,76 +248,40 @@ public final class StudyStatisticsFragment extends Fragment {
         subjectHeading.setVisibility(View.VISIBLE);
         subjectContainer.setVisibility(View.VISIBLE);
 
-        float density = getResources().getDisplayMetrics().density;
         for (StudyStatisticsSnapshot.AssignmentSubjectStat item : snapshot.assignmentBySubject) {
-            LinearLayout row = new LinearLayout(requireContext());
-            row.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rowParams.topMargin = Math.round(10 * density);
-            row.setLayoutParams(rowParams);
-
-            LinearLayout top = new LinearLayout(requireContext());
-            top.setOrientation(LinearLayout.HORIZONTAL);
-            top.setGravity(Gravity.CENTER_VERTICAL);
-
-            View dot = new View(requireContext());
-            dot.setBackgroundResource(R.drawable.bg_subject_color);
-            int color = parseColorSafe(item.colorHex);
-            applyDotTint(dot, color);
-            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
-                    Math.round(9 * density), Math.round(9 * density));
-            dotParams.setMarginEnd(Math.round(8 * density));
-            top.addView(dot, dotParams);
-
-            TextView nameView = new TextView(requireContext());
-            nameView.setTextColor(COLOR_TITLE);
-            nameView.setTextSize(13f);
-            nameView.setText(item.archived
+            int pct = StudyStatisticsRules.percent(item.doneCount, item.totalCount);
+            String label = item.archived
                     ? getString(R.string.study_stat_subject_archived, item.subjectName)
-                    : item.subjectName);
-            top.addView(nameView, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView metaView = new TextView(requireContext());
-            metaView.setTextSize(12f);
-            if (item.overdueCount > 0) {
-                metaView.setTextColor(ContextCompat.getColor(
-                        requireContext(), R.color.header_notification_dot));
-                metaView.setText(getString(
-                        R.string.study_stat_assignments_subject_meta_overdue,
-                        item.doneCount,
-                        item.totalCount,
-                        item.overdueCount));
-            } else {
-                metaView.setTextColor(COLOR_SUBTITLE);
-                metaView.setText(getString(
-                        R.string.study_stat_assignments_subject_meta,
-                        item.doneCount,
-                        item.totalCount));
-            }
-            top.addView(metaView);
-            row.addView(top);
-
-            LinearProgressIndicator bar = new LinearProgressIndicator(requireContext());
-            bar.setMax(100);
-            bar.setProgress(StudyStatisticsRules.percent(item.doneCount, item.totalCount));
-            bar.setTrackThickness(Math.round(6 * density));
-            bar.setTrackCornerRadius(Math.round(3 * density));
-            bar.setTrackColor(COLOR_TRACK);
-            bar.setIndicatorColor(color);
-            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            barParams.topMargin = Math.round(5 * density);
-            row.addView(bar, barParams);
-
-            subjectContainer.addView(row);
+                    : item.subjectName;
+            String meta = item.overdueCount > 0
+                    ? getString(
+                            R.string.study_stat_assignments_subject_meta_overdue,
+                            item.doneCount,
+                            item.totalCount,
+                            pct,
+                            item.overdueCount)
+                    : getString(
+                            R.string.study_stat_assignments_subject_meta,
+                            item.doneCount,
+                            item.totalCount,
+                            pct);
+            int metaColor = item.overdueCount > 0
+                    ? ContextCompat.getColor(requireContext(), R.color.header_notification_dot)
+                    : COLOR_SUBTITLE;
+            addSubjectProgressRow(
+                    subjectContainer,
+                    label,
+                    meta,
+                    metaColor,
+                    parseColorSafe(item.colorHex),
+                    pct);
         }
     }
 
     private void renderOverview(StudyStatisticsSnapshot snapshot) {
         TextView totalFocusView = screen.findViewById(R.id.study_stat_total_focus);
         TextView goalTextView = screen.findViewById(R.id.study_stat_goal_text);
+        TextView goalPercentView = screen.findViewById(R.id.study_stat_goal_percent);
         LinearProgressIndicator goalBar = screen.findViewById(R.id.study_stat_goal_progress);
         TextView sessionsView = screen.findViewById(R.id.study_stat_sessions_summary);
 
@@ -325,6 +307,7 @@ public final class StudyStatisticsFragment extends Fragment {
                     StudyRules.formatDurationMinutes(clampInt(snapshot.todayFocusSeconds))));
             goalPercent = StudyStatisticsRules.percent(snapshot.todayFocusSeconds, snapshot.rangeGoalSeconds);
         }
+        goalPercentView.setText(getString(R.string.study_stat_percent, goalPercent));
         goalBar.setProgress(goalPercent);
 
         sessionsView.setText(getString(
@@ -336,9 +319,8 @@ public final class StudyStatisticsFragment extends Fragment {
     }
 
     private void renderDailyBars(StudyStatisticsSnapshot snapshot) {
-        LinearLayout barsRow = screen.findViewById(R.id.study_stat_daily_bars);
+        StudyBarChartView barChart = screen.findViewById(R.id.study_stat_daily_bar_chart);
         TextView emptyView = screen.findViewById(R.id.study_stat_daily_empty);
-        barsRow.removeAllViews();
 
         long maxSeconds = 0L;
         for (StudyStatisticsRules.DailyPoint p : snapshot.lastSevenDays) {
@@ -346,57 +328,31 @@ public final class StudyStatisticsFragment extends Fragment {
                 maxSeconds = p.focusSeconds;
             }
         }
-        if (maxSeconds <= 0L) {
-            emptyView.setVisibility(View.VISIBLE);
-            barsRow.setVisibility(View.GONE);
-            return;
+
+        List<StudyBarChartView.BarEntry> entries = new ArrayList<>(snapshot.lastSevenDays.size());
+        int lastIndex = snapshot.lastSevenDays.size() - 1;
+        for (int i = 0; i < snapshot.lastSevenDays.size(); i++) {
+            StudyStatisticsRules.DailyPoint point = snapshot.lastSevenDays.get(i);
+            boolean isToday = i == lastIndex;
+            entries.add(new StudyBarChartView.BarEntry(
+                    point.shortLabel,
+                    point.focusSeconds,
+                    StudyStatisticsRules.formatShortDurationForBar(point.focusSeconds),
+                    isToday ? 0xFF5E6FF3 : 0xFF88B6F6,
+                    isToday));
         }
-        emptyView.setVisibility(View.GONE);
-        barsRow.setVisibility(View.VISIBLE);
 
-        float density = getResources().getDisplayMetrics().density;
-        int maxBarPx = Math.round(92 * density);
-        int barWidthPx = Math.round(20 * density);
+        long dailyGoalSeconds = snapshot.dailyGoalMinutes * 60L;
+        long scaleMax = StudyStatisticsRules.computeGoalReferenceScale(maxSeconds, dailyGoalSeconds);
+        boolean showGoalLine = maxSeconds > 0L && dailyGoalSeconds > 0L && dailyGoalSeconds <= scaleMax;
+        barChart.setData(
+                entries,
+                scaleMax,
+                showGoalLine ? dailyGoalSeconds : 0f,
+                showGoalLine ? getString(R.string.study_stat_daily_goal_line, snapshot.dailyGoalMinutes) : null,
+                "—");
 
-        for (StudyStatisticsRules.DailyPoint point : snapshot.lastSevenDays) {
-            LinearLayout col = new LinearLayout(requireContext());
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            LinearLayout.LayoutParams colParams = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-            col.setLayoutParams(colParams);
-
-            TextView valueLabel = new TextView(requireContext());
-            valueLabel.setTextColor(COLOR_SUBTITLE);
-            valueLabel.setTextSize(11f);
-            valueLabel.setGravity(Gravity.CENTER);
-            int mins = (int) (point.focusSeconds / 60L);
-            valueLabel.setText(mins > 0 ? (mins + "p") : (point.focusSeconds > 0 ? "<1p" : ""));
-            col.addView(valueLabel);
-
-            View bar = new View(requireContext());
-            bar.setBackgroundResource(R.drawable.bg_study_stat_bar);
-            int heightPx = point.focusSeconds <= 0L
-                    ? Math.round(4 * density)
-                    : Math.max(Math.round(8 * density),
-                    Math.round((point.focusSeconds / (float) maxSeconds) * maxBarPx));
-            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(barWidthPx, heightPx);
-            barParams.topMargin = Math.round(4 * density);
-            bar.setAlpha(point.focusSeconds > 0L ? 1f : 0.25f);
-            col.addView(bar, barParams);
-
-            TextView dayLabel = new TextView(requireContext());
-            dayLabel.setTextColor(COLOR_BODY);
-            dayLabel.setTextSize(12f);
-            dayLabel.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams dayParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dayParams.topMargin = Math.round(6 * density);
-            dayLabel.setText(point.shortLabel);
-            col.addView(dayLabel, dayParams);
-
-            barsRow.addView(col);
-        }
+        emptyView.setVisibility(maxSeconds <= 0L ? View.VISIBLE : View.GONE);
     }
 
     private void renderSubjects(StudyStatisticsSnapshot snapshot) {
@@ -415,63 +371,80 @@ public final class StudyStatisticsFragment extends Fragment {
             totalDenominator += stat.focusSeconds;
         }
 
-        float density = getResources().getDisplayMetrics().density;
         for (StudyStatisticsSnapshot.StudySubjectStat stat : snapshot.studyBySubject) {
-            LinearLayout row = new LinearLayout(requireContext());
-            row.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rowParams.topMargin = Math.round(10 * density);
-            row.setLayoutParams(rowParams);
-
-            LinearLayout top = new LinearLayout(requireContext());
-            top.setOrientation(LinearLayout.HORIZONTAL);
-            top.setGravity(Gravity.CENTER_VERTICAL);
-
-            View dot = new View(requireContext());
-            dot.setBackgroundResource(R.drawable.bg_subject_color);
-            int color = parseColorSafe(stat.colorHex);
-            applyDotTint(dot, color);
-            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
-                    Math.round(9 * density), Math.round(9 * density));
-            dotParams.setMarginEnd(Math.round(8 * density));
-            top.addView(dot, dotParams);
-
-            TextView nameView = new TextView(requireContext());
-            nameView.setTextColor(COLOR_TITLE);
-            nameView.setTextSize(13f);
-            nameView.setText(stat.archived
-                    ? getString(R.string.study_stat_subject_archived, stat.subjectName)
-                    : stat.subjectName);
-            top.addView(nameView, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
             int pct = StudyStatisticsRules.percent(stat.focusSeconds, totalDenominator);
-            TextView metaView = new TextView(requireContext());
-            metaView.setTextColor(COLOR_SUBTITLE);
-            metaView.setTextSize(12f);
-            metaView.setText(getString(
+            String label = stat.archived
+                    ? getString(R.string.study_stat_subject_archived, stat.subjectName)
+                    : stat.subjectName;
+            String meta = getString(
                     R.string.study_stat_subject_meta,
                     StudyRules.formatDurationMinutes(clampInt(stat.focusSeconds)),
                     pct,
-                    stat.sessionCount));
-            top.addView(metaView);
-            row.addView(top);
-
-            LinearProgressIndicator bar = new LinearProgressIndicator(requireContext());
-            bar.setMax(100);
-            bar.setProgress(pct);
-            bar.setTrackThickness(Math.round(6 * density));
-            bar.setTrackCornerRadius(Math.round(3 * density));
-            bar.setTrackColor(COLOR_TRACK);
-            bar.setIndicatorColor(color);
-            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            barParams.topMargin = Math.round(5 * density);
-            row.addView(bar, barParams);
-
-            container.addView(row);
+                    stat.sessionCount);
+            addSubjectProgressRow(
+                    container,
+                    label,
+                    meta,
+                    COLOR_SUBTITLE,
+                    parseColorSafe(stat.colorHex),
+                    pct);
         }
+    }
+
+    private void addSubjectProgressRow(
+            LinearLayout container,
+            String name,
+            String meta,
+            int metaColor,
+            int barColor,
+            int percent) {
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = Math.round(10 * density);
+        row.setLayoutParams(rowParams);
+
+        LinearLayout top = new LinearLayout(requireContext());
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        View dot = new View(requireContext());
+        dot.setBackgroundResource(R.drawable.bg_subject_color);
+        applyDotTint(dot, barColor);
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
+                Math.round(9 * density), Math.round(9 * density));
+        dotParams.setMarginEnd(Math.round(8 * density));
+        top.addView(dot, dotParams);
+
+        TextView nameView = new TextView(requireContext());
+        nameView.setTextColor(COLOR_TITLE);
+        nameView.setTextSize(13f);
+        nameView.setText(name);
+        top.addView(nameView, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView metaView = new TextView(requireContext());
+        metaView.setTextColor(metaColor);
+        metaView.setTextSize(12f);
+        metaView.setText(meta);
+        top.addView(metaView);
+        row.addView(top);
+
+        LinearProgressIndicator bar = new LinearProgressIndicator(requireContext());
+        bar.setMax(100);
+        bar.setProgress(percent);
+        bar.setTrackThickness(Math.round(8 * density));
+        bar.setTrackCornerRadius(Math.round(4 * density));
+        bar.setTrackColor(COLOR_TRACK);
+        bar.setIndicatorColor(barColor);
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barParams.topMargin = Math.round(6 * density);
+        row.addView(bar, barParams);
+
+        container.addView(row);
     }
 
     private void renderHistory(StudyStatisticsSnapshot snapshot) {
