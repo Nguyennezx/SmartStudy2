@@ -100,6 +100,5 @@ public final class AssignmentEditViewModel extends AndroidViewModel {
     @Override
     protected void onCleared() {
         executor.shutdown();
-        super.onCleared();
     }
 }

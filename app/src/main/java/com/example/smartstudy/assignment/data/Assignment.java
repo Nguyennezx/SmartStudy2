@@ -142,6 +142,6 @@ public final class Assignment {
         if (dueAtMs == null || remindBeforeMinutes == null) {
             return "";
         }
-        return dueAtMs + ":" + remindBeforeMinutes;
+        return id + ":" + dueAtMs + ":" + remindBeforeMinutes;
     }
 }

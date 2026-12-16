@@ -65,7 +65,7 @@ public final class AssignmentListFragment extends Fragment {
     private boolean suppressSortCallback;
     private boolean suppressSearchCallback;
     private List<Subject> spinnerSubjects = new ArrayList<>();
-    private final List<Long> renderedSubjectIds = new ArrayList<>();
+    private final List<String> renderedSubjectKeys = new ArrayList<>();
 
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(
@@ -242,6 +242,7 @@ public final class AssignmentListFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        AssignmentReminderCoordinator.refresh(requireContext());
         if (viewModel != null) {
             viewModel.reload();
         }
@@ -290,15 +291,16 @@ public final class AssignmentListFragment extends Fragment {
     }
 
     private void renderSubjectSpinner(List<Subject> activeSubjects, long selectedSubjectId) {
-        List<Long> newIds = new ArrayList<>();
-        newIds.add(0L);
+        List<String> newKeys = new ArrayList<>();
+        newKeys.add("0|ALL");
         for (Subject s : activeSubjects) {
-            newIds.add(s.getId());
+            newKeys.add(s.getId() + "|" + s.getName() + "|"
+                    + (s.getSemesterName() == null ? "" : s.getSemesterName()));
         }
 
-        if (!newIds.equals(renderedSubjectIds)) {
-            renderedSubjectIds.clear();
-            renderedSubjectIds.addAll(newIds);
+        if (!newKeys.equals(renderedSubjectKeys)) {
+            renderedSubjectKeys.clear();
+            renderedSubjectKeys.addAll(newKeys);
             spinnerSubjects = new ArrayList<>();
             spinnerSubjects.add(new Subject(0L, getString(R.string.assignment_all_subjects), null, "#6C7EE1", false));
             spinnerSubjects.addAll(activeSubjects);
@@ -485,6 +487,7 @@ public final class AssignmentListFragment extends Fragment {
     @Override
     public void onDestroyView() {
         dismissDialog();
+        renderedSubjectKeys.clear();
         screen = null;
         super.onDestroyView();
     }

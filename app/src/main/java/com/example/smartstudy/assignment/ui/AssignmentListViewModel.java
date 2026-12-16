@@ -68,6 +68,7 @@ public final class AssignmentListViewModel extends AndroidViewModel {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final MutableLiveData<UiState> state = new MutableLiveData<>();
+    private final Object stateLock = new Object();
 
     private int filterMode = AssignmentRules.FILTER_ALL;
     private long subjectIdFilter = 0L;
@@ -93,19 +94,7 @@ public final class AssignmentListViewModel extends AndroidViewModel {
         publish(true, "");
         executor.execute(() -> {
             try {
-                AssignmentDAO assignmentDAO = new AssignmentDAO(getApplication());
-                SubjectDAO subjectDAO = new SubjectDAO(getApplication());
-                List<Assignment> all = assignmentDAO.getAll();
-                List<Subject> subjects = subjectDAO.getActiveSubjects();
-                ZoneId zone = safeZone(assignmentDAO.getTimeZoneId());
-
-                cachedAssignments = all;
-                cachedSubjects = subjects;
-                cachedZone = zone;
-                if (subjectIdFilter > 0 && !containsSubject(subjects, subjectIdFilter)) {
-                    subjectIdFilter = 0L;
-                }
-                publish(false, "");
+                reloadSync();
             } catch (Exception failure) {
                 publish(false, failure.getMessage() == null ? "Chưa tải được dữ liệu." : failure.getMessage());
             }
@@ -113,35 +102,43 @@ public final class AssignmentListViewModel extends AndroidViewModel {
     }
 
     public void setFilterMode(int mode) {
-        if (filterMode == mode) {
-            return;
+        synchronized (stateLock) {
+            if (filterMode == mode) {
+                return;
+            }
+            filterMode = mode;
         }
-        filterMode = mode;
         publish(false, "");
     }
 
     public void setSubjectIdFilter(long subjectId) {
-        if (subjectIdFilter == subjectId) {
-            return;
+        synchronized (stateLock) {
+            if (subjectIdFilter == subjectId) {
+                return;
+            }
+            subjectIdFilter = subjectId;
         }
-        subjectIdFilter = subjectId;
         publish(false, "");
     }
 
     public void setSearchQuery(String query) {
         String normalized = query == null ? "" : query;
-        if (searchQuery.equals(normalized)) {
-            return;
+        synchronized (stateLock) {
+            if (searchQuery.equals(normalized)) {
+                return;
+            }
+            searchQuery = normalized;
         }
-        searchQuery = normalized;
         publish(false, "");
     }
 
     public void setSortMode(int mode) {
-        if (sortMode == mode) {
-            return;
+        synchronized (stateLock) {
+            if (sortMode == mode) {
+                return;
+            }
+            sortMode = mode;
         }
-        sortMode = mode;
         publish(false, "");
     }
 
@@ -192,21 +189,51 @@ public final class AssignmentListViewModel extends AndroidViewModel {
     private void reloadSync() {
         AssignmentDAO assignmentDAO = new AssignmentDAO(getApplication());
         SubjectDAO subjectDAO = new SubjectDAO(getApplication());
-        cachedAssignments = assignmentDAO.getAll();
-        cachedSubjects = subjectDAO.getActiveSubjects();
-        cachedZone = safeZone(assignmentDAO.getTimeZoneId());
+        List<Assignment> all = assignmentDAO.getAll();
+        List<Subject> subjects = subjectDAO.getActiveSubjects();
+        ZoneId zone = safeZone(assignmentDAO.getTimeZoneId());
+        synchronized (stateLock) {
+            cachedAssignments = all;
+            cachedSubjects = subjects;
+            cachedZone = zone;
+            if (subjectIdFilter > 0 && !containsSubject(subjects, subjectIdFilter)) {
+                subjectIdFilter = 0L;
+            }
+        }
         publish(false, "");
     }
 
     private void publish(boolean loading, String error) {
+        int currentFilterMode;
+        long currentSubjectFilter;
+        String currentSearchQuery;
+        int currentSortMode;
+        List<Assignment> assignmentsSnapshot;
+        List<Subject> subjectsSnapshot;
+        ZoneId zoneSnapshot;
+        synchronized (stateLock) {
+            currentFilterMode = filterMode;
+            currentSubjectFilter = subjectIdFilter;
+            currentSearchQuery = searchQuery;
+            currentSortMode = sortMode;
+            assignmentsSnapshot = cachedAssignments;
+            subjectsSnapshot = cachedSubjects;
+            zoneSnapshot = cachedZone;
+        }
+
         long nowMs = System.currentTimeMillis();
         List<Assignment> visible = AssignmentRules.filterAndSort(
-                cachedAssignments, filterMode, subjectIdFilter, searchQuery, sortMode, nowMs);
+                assignmentsSnapshot,
+                currentFilterMode,
+                currentSubjectFilter,
+                currentSearchQuery,
+                currentSortMode,
+                nowMs);
         int open = 0;
         int overdue = 0;
         int done = 0;
-        for (Assignment item : cachedAssignments) {
-            if (subjectIdFilter > 0 && item.getSubjectId() != subjectIdFilter) {
+        for (Assignment item : assignmentsSnapshot) {
+            if (currentSubjectFilter > 0 && item.getSubjectId() != currentSubjectFilter) {
                 continue;
             }
             if (item.isDone()) {
@@ -221,14 +248,14 @@ public final class AssignmentListViewModel extends AndroidViewModel {
         state.postValue(new UiState(
                 loading,
                 error == null ? "" : error,
-                cachedAssignments,
+                assignmentsSnapshot,
                 visible,
-                cachedSubjects,
-                cachedZone,
-                filterMode,
-                subjectIdFilter,
-                searchQuery,
-                sortMode,
+                subjectsSnapshot,
+                zoneSnapshot,
+                currentFilterMode,
+                currentSubjectFilter,
+                currentSearchQuery,
+                currentSortMode,
                 open,
                 overdue,
                 done));
@@ -254,6 +281,5 @@ public final class AssignmentListViewModel extends AndroidViewModel {
     @Override
     protected void onCleared() {
         executor.shutdown();
-        super.onCleared();
     }
 }

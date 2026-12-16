@@ -173,6 +173,20 @@ public class AssignmentRulesTest {
         assertEquals(Assignment.STATUS_TODO, AssignmentRules.nextStatus(Assignment.STATUS_DONE));
     }
 
+    @Test
+    public void reminderKey_includesAssignmentIdAndHandlesMissingDueOrRemind() {
+        Assignment first = sample(1L, 10L, NOW + 3_600_000L, Assignment.STATUS_TODO, 30, false);
+        Assignment second = sample(2L, 10L, NOW + 3_600_000L, Assignment.STATUS_TODO, 30, false);
+        assertEquals("1:" + (NOW + 3_600_000L) + ":30", first.reminderKey());
+        assertEquals("2:" + (NOW + 3_600_000L) + ":30", second.reminderKey());
+        assertFalse(first.reminderKey().equals(second.reminderKey()));
+
+        Assignment noDue = sample(3L, 10L, null, Assignment.STATUS_TODO, 30, false);
+        Assignment noRemind = sample(4L, 10L, NOW + 3_600_000L, Assignment.STATUS_TODO, null, false);
+        assertEquals("", noDue.reminderKey());
+        assertEquals("", noRemind.reminderKey());
+    }
+
     private static Assignment sample(
             long id,
             long subjectId,

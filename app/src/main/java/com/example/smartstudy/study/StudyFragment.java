@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.smartstudy.R;
 import com.example.smartstudy.assignment.ui.AssignmentEditActivity;
 import com.example.smartstudy.assignment.ui.AssignmentListFragment;
+import com.example.smartstudy.study.data.StudyRuntimeCheckpoint;
 import com.example.smartstudy.study.ui.StudySessionFragment;
 
 /** Màn hình Học tập chứa phân mục Bài tập và Phiên học (Pomodoro). */
@@ -74,7 +75,30 @@ public class StudyFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         mViewModel = new ViewModelProvider(this).get(StudyViewModel.class);
         getParentFragmentManager().setFragmentResultListener(REQUEST_OPEN_SESSIONS,
-                getViewLifecycleOwner(), (key, result) -> selectTab(TAB_SESSIONS));
+                getViewLifecycleOwner(), (key, result) -> {
+                    if (!consumePendingAssignmentLaunchIfAny()) {
+                        selectTab(TAB_SESSIONS);
+                    }
+                });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        consumePendingAssignmentLaunchIfAny();
+    }
+
+    private boolean consumePendingAssignmentLaunchIfAny() {
+        if (!isAdded()) {
+            return false;
+        }
+        StudyRuntimeCheckpoint.PendingAssignmentLaunch pending =
+                StudyRuntimeCheckpoint.consumePendingAssignmentLaunch(requireContext());
+        if (pending == null) {
+            return false;
+        }
+        openPomodoroForAssignment(pending.assignmentId, pending.subjectId, pending.goalTitle);
+        return true;
     }
 
     private void selectTab(int tab) {
@@ -115,6 +139,10 @@ public class StudyFragment extends Fragment {
         activeTab = TAB_SESSIONS;
         renderTabState();
         Fragment sessions = getChildFragmentManager().findFragmentByTag(TAG_SESSIONS);
+        if (sessions == null) {
+            getChildFragmentManager().executePendingTransactions();
+            sessions = getChildFragmentManager().findFragmentByTag(TAG_SESSIONS);
+        }
         if (sessions instanceof StudySessionFragment) {
             ((StudySessionFragment) sessions).startPomodoroForAssignment(assignmentId, subjectId, goalTitle);
         }

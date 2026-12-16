@@ -147,6 +147,64 @@ public final class StudyRuntimeCheckpoint {
                 sessionId, phase, focusRem, shortRem, longRem, blocks, shortBreaks, longBreaks, linkedId);
     }
 
+    private static final String PREFS_PENDING_LAUNCH = "study_pending_pomodoro_launch";
+    private static final String KEY_PENDING_ASSIGNMENT_ID = "pending_assignment_id";
+    private static final String KEY_PENDING_SUBJECT_ID = "pending_subject_id";
+    private static final String KEY_PENDING_GOAL_TITLE = "pending_goal_title";
+    private static final String KEY_PENDING_CREATED_AT = "pending_created_at_ms";
+    private static final long PENDING_LAUNCH_TTL_MS = 60_000L;
+
+    public static final class PendingAssignmentLaunch {
+        public final long assignmentId;
+        public final long subjectId;
+        public final String goalTitle;
+
+        PendingAssignmentLaunch(long assignmentId, long subjectId, String goalTitle) {
+            this.assignmentId = assignmentId;
+            this.subjectId = subjectId;
+            this.goalTitle = goalTitle;
+        }
+    }
+
+    public static void savePendingAssignmentLaunch(
+            Context context,
+            long assignmentId,
+            long subjectId,
+            String goalTitle) {
+        if (context == null || assignmentId <= 0L) {
+            return;
+        }
+        context.getApplicationContext()
+                .getSharedPreferences(PREFS_PENDING_LAUNCH, Context.MODE_PRIVATE)
+                .edit()
+                .putLong(KEY_PENDING_ASSIGNMENT_ID, assignmentId)
+                .putLong(KEY_PENDING_SUBJECT_ID, Math.max(0L, subjectId))
+                .putString(KEY_PENDING_GOAL_TITLE, goalTitle == null ? "" : goalTitle)
+                .putLong(KEY_PENDING_CREATED_AT, System.currentTimeMillis())
+                .commit();
+    }
+
+    public static PendingAssignmentLaunch consumePendingAssignmentLaunch(Context context) {
+        if (context == null) {
+            return null;
+        }
+        SharedPreferences pendingPrefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_PENDING_LAUNCH, Context.MODE_PRIVATE);
+        long assignmentId = pendingPrefs.getLong(KEY_PENDING_ASSIGNMENT_ID, 0L);
+        long subjectId = Math.max(0L, pendingPrefs.getLong(KEY_PENDING_SUBJECT_ID, 0L));
+        String goalTitle = pendingPrefs.getString(KEY_PENDING_GOAL_TITLE, "");
+        long createdAt = pendingPrefs.getLong(KEY_PENDING_CREATED_AT, 0L);
+        if (assignmentId <= 0L && !pendingPrefs.contains(KEY_PENDING_ASSIGNMENT_ID)) {
+            return null;
+        }
+        pendingPrefs.edit().clear().apply();
+        long ageMs = System.currentTimeMillis() - createdAt;
+        if (assignmentId <= 0L || ageMs < 0L || ageMs > PENDING_LAUNCH_TTL_MS) {
+            return null;
+        }
+        return new PendingAssignmentLaunch(assignmentId, subjectId, goalTitle);
+    }
+
     public void clear() {
         prefs.edit().clear().apply();
     }

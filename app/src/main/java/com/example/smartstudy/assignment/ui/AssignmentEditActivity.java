@@ -31,6 +31,7 @@ import com.example.smartstudy.assignment.data.AssignmentDAO;
 import com.example.smartstudy.assignment.data.AssignmentRules;
 import com.example.smartstudy.main.MainActivity;
 import com.example.smartstudy.notifications.NotificationInbox;
+import com.example.smartstudy.study.data.StudyRuntimeCheckpoint;
 import com.example.smartstudy.subject.data.Subject;
 import com.example.smartstudy.subject.data.SubjectDAO;
 import com.example.smartstudy.subject.ui.SubjectActivity;
@@ -87,7 +88,6 @@ public final class AssignmentEditActivity extends AppCompatActivity {
     private View saveButton;
 
     private String existingTitle = "";
-    private boolean existingSubjectArchived;
 
     private String selectedPriority = Assignment.PRIORITY_MEDIUM;
     private String selectedStatus = Assignment.STATUS_TODO;
@@ -282,7 +282,6 @@ public final class AssignmentEditActivity extends AppCompatActivity {
 
     private void populate(Assignment existing) {
         existingTitle = existing != null ? existing.getTitle() : "";
-        existingSubjectArchived = existing != null && existing.isSubjectArchived();
         long preferredSubjectId = draft != null
                 ? draft.getLong("subject_id", AssignmentRules.SUBJECT_GENERAL_UNSPECIFIED)
                 : (existing != null
@@ -539,12 +538,12 @@ public final class AssignmentEditActivity extends AppCompatActivity {
             return;
         }
         int subjectPos = subjectSpinner.getSelectedItemPosition();
-        long subjectId = (subjectPos < 0 || subjectPos >= subjects.size())
+        Subject selectedSubject = (subjectPos < 0 || subjectPos >= subjects.size())
+                ? null
+                : subjects.get(subjectPos);
+        long subjectId = (selectedSubject == null || selectedSubject.isArchived())
                 ? 0L
-                : subjects.get(subjectPos).getId();
-        if (existingSubjectArchived) {
-            subjectId = 0L;
-        }
+                : selectedSubject.getId();
         String typedTitle = titleInput.getText().toString().trim();
         String goalTitle = typedTitle.isEmpty() ? existingTitle : typedTitle;
 
@@ -557,16 +556,7 @@ public final class AssignmentEditActivity extends AppCompatActivity {
             setResult(RESULT_OK, data);
             finish();
         } else {
-            if (Assignment.STATUS_TODO.equals(selectedStatus)) {
-                final long idToStart = assignmentId;
-                final Context app = getApplicationContext();
-                loader.execute(() -> {
-                    try {
-                        new AssignmentDAO(app).updateStatus(idToStart, Assignment.STATUS_IN_PROGRESS);
-                    } catch (Exception ignored) {
-                    }
-                });
-            }
+            StudyRuntimeCheckpoint.savePendingAssignmentLaunch(this, assignmentId, subjectId, goalTitle);
             Intent mainIntent = new Intent(this, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     .putExtra(MainActivity.EXTRA_INBOX_KIND, NotificationInbox.Kind.POMODORO.name());

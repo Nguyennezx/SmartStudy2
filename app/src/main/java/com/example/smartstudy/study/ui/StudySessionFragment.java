@@ -148,13 +148,15 @@ public final class StudySessionFragment extends Fragment {
     private boolean suppressSubjectCallback;
     private boolean suppressAssignmentCallback;
     private List<Subject> spinnerSubjects = new ArrayList<>();
-    private final List<Long> renderedSubjectIds = new ArrayList<>();
+    private final List<String> renderedSubjectKeys = new ArrayList<>();
     private List<Assignment> spinnerAssignments = new ArrayList<>();
-    private final List<Long> renderedAssignmentIds = new ArrayList<>();
+    private final List<String> renderedAssignmentKeys = new ArrayList<>();
     private int lastHandledAlertEvent;
     private int lastHandledAssignmentSyncVersion;
     private int quoteIndex;
     private Boolean lastActiveState;
+    private boolean hasPendingAutoStart;
+    private String pendingAutoStartGoal = "";
     private int recentPage = 0;
     private List<StudySession> latestRecentSessions = new ArrayList<>();
     private ZoneId latestZone = ZoneId.of(StudySettings.DEFAULT_TIME_ZONE_ID);
@@ -195,6 +197,12 @@ public final class StudySessionFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(StudySessionViewModel.class);
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
         BleSession.get(requireContext()).getState().observe(getViewLifecycleOwner(), this::renderBeltStatus);
+        if (hasPendingAutoStart) {
+            hasPendingAutoStart = false;
+            String pendingGoal = pendingAutoStartGoal;
+            pendingAutoStartGoal = "";
+            startPomodoroForAssignment(selectedAssignmentId, selectedSubjectId, pendingGoal);
+        }
     }
 
     @Override
@@ -419,17 +427,23 @@ public final class StudySessionFragment extends Fragment {
         selectedMode = StudySession.MODE_POMODORO;
         selectedSubjectId = subjectId > 0 ? subjectId : StudyRules.SUBJECT_GENERAL_UNSPECIFIED;
         selectedAssignmentId = Math.max(0L, assignmentId);
+        String resolvedGoal = goalTitle == null ? "" : goalTitle;
         if (goalInput != null) {
-            goalInput.setText(goalTitle == null ? "" : goalTitle);
+            goalInput.setText(resolvedGoal);
         }
         if (viewModel != null) {
+            hasPendingAutoStart = false;
+            pendingAutoStartGoal = "";
             viewModel.startSession(
                     selectedSubjectId,
-                    goalTitle == null ? "" : goalTitle,
+                    resolvedGoal,
                     StudySession.MODE_POMODORO,
                     StudyRules.PomodoroPhase.FOCUS,
                     selectedAssignmentId);
             maybeRequestNotificationPermission(StudySession.MODE_POMODORO);
+        } else {
+            hasPendingAutoStart = true;
+            pendingAutoStartGoal = resolvedGoal;
         }
     }
 
@@ -623,17 +637,18 @@ public final class StudySessionFragment extends Fragment {
             }
         }
 
-        List<Long> newIds = new ArrayList<>();
+        List<String> newKeys = new ArrayList<>();
         if (!hasGeneralSubject) {
-            newIds.add(StudyRules.SUBJECT_GENERAL_UNSPECIFIED);
+            newKeys.add(StudyRules.SUBJECT_GENERAL_UNSPECIFIED + "|GENERAL");
         }
         for (Subject s : state.activeSubjects) {
-            newIds.add(s.getId());
+            newKeys.add(s.getId() + "|" + s.getName() + "|"
+                    + (s.getSemesterName() == null ? "" : s.getSemesterName()));
         }
 
-        if (!newIds.equals(renderedSubjectIds)) {
-            renderedSubjectIds.clear();
-            renderedSubjectIds.addAll(newIds);
+        if (!newKeys.equals(renderedSubjectKeys)) {
+            renderedSubjectKeys.clear();
+            renderedSubjectKeys.addAll(newKeys);
             spinnerSubjects = new ArrayList<>();
             if (!hasGeneralSubject) {
                 spinnerSubjects.add(new Subject(
@@ -674,16 +689,16 @@ public final class StudySessionFragment extends Fragment {
     }
 
     private void renderAssignmentSpinner(List<Assignment> openAssignments) {
-        List<Long> newIds = new ArrayList<>();
-        newIds.add(0L);
+        List<String> newKeys = new ArrayList<>();
+        newKeys.add("0|NONE");
         if (openAssignments != null) {
             for (Assignment a : openAssignments) {
-                newIds.add(a.getId());
+                newKeys.add(a.getId() + "|" + a.getTitle() + "|" + a.getSubjectName());
             }
         }
-        if (!newIds.equals(renderedAssignmentIds)) {
-            renderedAssignmentIds.clear();
-            renderedAssignmentIds.addAll(newIds);
+        if (!newKeys.equals(renderedAssignmentKeys)) {
+            renderedAssignmentKeys.clear();
+            renderedAssignmentKeys.addAll(newKeys);
             spinnerAssignments = new ArrayList<>();
             spinnerAssignments.add(null);
             List<String> labels = new ArrayList<>();
@@ -998,6 +1013,8 @@ public final class StudySessionFragment extends Fragment {
     @Override
     public void onDestroyView() {
         dismissDialog();
+        renderedSubjectKeys.clear();
+        renderedAssignmentKeys.clear();
         beltStatusView = null;
         scrollView = null;
         screen = null;
